@@ -3,9 +3,9 @@ CPPFLAGS += -Iinclude
 ENGINE_FLAGS := -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off
 BUILD := build
 
-.PHONY: all test reproduce clean
+.PHONY: all test reproduce benchmark-steps clean
 
-all: $(BUILD)/rigid-replay $(BUILD)/physics_benchmark
+all: $(BUILD)/rigid-replay $(BUILD)/physics_benchmark $(BUILD)/step-benchmark
 
 $(BUILD):
 	mkdir -p $@
@@ -19,6 +19,9 @@ $(BUILD)/rigid-replay: src/main.cpp $(BUILD)/physics.o
 $(BUILD)/physics_benchmark: src/benchmark.cpp include/physics.hpp | $(BUILD)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $< $(LDLIBS) -o $@
 
+$(BUILD)/step-benchmark: src/step_benchmark.cpp $(BUILD)/physics.o
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
 $(BUILD)/physics-tests: tests/physics_tests.cpp $(BUILD)/physics.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
@@ -31,6 +34,12 @@ reproduce: all test
 	$(BUILD)/rigid-replay verify $(BUILD)/demo.trace
 	$(BUILD)/physics_benchmark > $(BUILD)/benchmark.json
 	cat $(BUILD)/benchmark.json
+	$(BUILD)/step-benchmark 10 1 > $(BUILD)/step-benchmark-smoke.json
+	cat $(BUILD)/step-benchmark-smoke.json
+
+benchmark-steps: $(BUILD)/step-benchmark
+	$(BUILD)/step-benchmark > $(BUILD)/step-benchmark.json
+	cat $(BUILD)/step-benchmark.json
 
 clean:
 	rm -rf -- $(BUILD)

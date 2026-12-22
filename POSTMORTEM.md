@@ -13,7 +13,7 @@ Set gravity to zero, use a floor at `y = -12 m`, and place equal 0.5 m radius di
 | Wall projection only before solving disk contacts | −12.119996 m | Penetrates the floor by about 0.12 m |
 | Wall projection before and after solving disk contacts | −12.000000 m | Leaves the lower disk inside the arena |
 
-Both builds detected one disk contact. The before measurement comes from a controlled build with the post-contact projection removed.
+Both builds detected one disk contact. The before measurement comes from a controlled build with the post-contact projection removed. The [side-by-side demo](demo/floor-contact.gif) uses the wall and disk positions from the two builds.
 
 ## Cause and fix
 
@@ -21,4 +21,6 @@ The first wall pass did its job. The disk contact solver then split penetration 
 
 ## Prevention
 
-`disk_contact_correction_keeps_floor_supported_body_in_bounds` gives the regression a small, fixed scene in the test suite. CI runs it on every push and pull request. The second wall projection enforces the bounds invariant for this case. A stack can still retain residual disk overlap because the engine uses a finite number of solver passes.
+`disk_contact_correction_keeps_floor_supported_body_in_bounds` gives the regression a small, fixed scene in the test suite. CI runs it on every push and pull request.
+
+The final wall projection can push a disk toward its neighbor. In the two-disk scene, the restored floor constraint leaves the disk centers about 0.82 m apart. With 0.5 m radii, that still leaves about 0.18 m of overlap. The wall and disk constraints therefore need to be resolved together in a more complete solver. A next experiment would iterate both corrections, then measure remaining overlap and stack stability at a fixed iteration budget.
