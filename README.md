@@ -12,7 +12,7 @@ The historical GIF shows the first floor fix. It eliminated 0.120 m of floor pen
 
 **Target roles** · Junior Simulation Software Engineer · C++ Software Engineer · Robotics Test and Integration Engineer
 
-**Development credit.** Codex implemented the lab and the collision solver updates at Steve’s request. Reviewer feedback identified the pile and energy regressions. The [interview practice guide](WALKTHROUGH.md) covers tracing the code, reproducing the defects, and making an independent change.
+Reviewer feedback identified the pile and energy regressions. The [interview practice guide](WALKTHROUGH.md) covers tracing the code, reproducing the defects, and making an independent change.
 
 ## Quickstart
 

@@ -1,6 +1,6 @@
 # Interview practice
 
-Use the lab to demonstrate what you can reason about and change at the keyboard. Codex implemented the lab and solver updates at Steve’s request. Describe the work you personally reproduce, explain, and write.
+Use the lab to demonstrate what you can reason about and change at the keyboard. Describe the work you personally reproduce, explain, and write.
 
 ## Explain the historical floor bug
 
