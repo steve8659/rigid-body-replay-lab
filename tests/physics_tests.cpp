@@ -103,6 +103,31 @@ void unequal_mass_impact_matches_analytic_solution() {
     require_near(second_velocity, 2.0, 1e-10, "one-unit mass has wrong post-impact velocity");
     require_near(2.0 * first_velocity + second_velocity, 3.0, 1e-10, "momentum changed");
     require_near(second_velocity - first_velocity, 1.5, 1e-10, "restitution changed");
+
+    // Initial energy is 2 * 2² / 2 + 1 * 1² / 2 = 4.5 J. A restitution
+    // of 0.5 predicts velocities of 0.5 and 2 m/s, which leave 2.25 J.
+    const double final_energy = first_velocity * first_velocity +
+                                0.5 * second_velocity * second_velocity;
+    require_near(final_energy, 2.25, 1e-10, "inelastic impact lost the wrong energy");
+}
+
+void elastic_impact_conserves_momentum_and_kinetic_energy() {
+    World world({}, {0.0, 0.0});
+    world.add_circle({-0.509, 0.0}, {2.0, 0.0}, 0.5, 2.0, 1.0);
+    world.add_circle({0.509, 0.0}, {-1.0, 0.0}, 0.5, 1.0, 1.0);
+    const auto stats = world.step();
+    require(stats.circle_contacts == 1 && stats.wall_contacts == 0,
+            "expected exactly one isolated disk collision");
+
+    // Momentum gives 2v₁ + v₂ = 3. An elastic bounce gives v₂ - v₁ = 3.
+    // Hence v₁ = 0 and v₂ = 3, with 4.5 J of kinetic energy before and after.
+    const double first_velocity = world.bodies()[0].velocity.x;
+    const double second_velocity = world.bodies()[1].velocity.x;
+    require_near(first_velocity, 0.0, 1e-10, "heavy disk should come to a stop");
+    require_near(second_velocity, 3.0, 1e-10, "light disk should leave at 3 m/s");
+    require_near(2.0 * first_velocity + second_velocity, 3.0, 1e-10, "momentum changed");
+    require_near(first_velocity * first_velocity + 0.5 * second_velocity * second_velocity,
+                 4.5, 1e-10, "elastic impact changed kinetic energy");
 }
 
 void extreme_mass_ratio_preserves_small_velocity_change() {
@@ -134,6 +159,24 @@ void inelastic_body_rests_against_floor() {
     require_near(landed.velocity.y, 0.0, 1e-10, "inelastic disk did not come to rest");
 }
 
+void floor_bounce_matches_normal_restitution_and_preserves_tangential_speed() {
+    const Arena room{{-6.0, 0.0}, {6.0, 8.0}};
+    World world(room, {0.0, 0.0});
+    world.add_circle({0.0, 0.51}, {3.0, -2.0}, 0.5, 2.0, 0.5);
+    const auto stats = world.step();
+    require(stats.wall_contacts == 1 && stats.circle_contacts == 0,
+            "expected exactly one floor contact");
+
+    const Body& bounced = world.bodies()[0];
+    require_near(bounced.position.y, 0.5, 1e-10, "floor position differs from one radius");
+    require_near(bounced.velocity.y, 1.0, 1e-10, "normal speed should reverse and halve");
+    require_near(bounced.velocity.x, 3.0, 1e-10, "frictionless wall changed tangential speed");
+    // The 2 kg disk starts with 9 + 4 J and leaves with 9 + 1 J.
+    require_near(bounced.velocity.x * bounced.velocity.x +
+                     bounced.velocity.y * bounced.velocity.y,
+                 10.0, 1e-10, "floor bounce lost the wrong energy");
+}
+
 void disk_contact_correction_keeps_floor_supported_body_in_bounds() {
     const Arena room{{-6.0, 0.0}, {6.0, 8.0}};
     World world(room, {0.0, 0.0});
@@ -143,6 +186,31 @@ void disk_contact_correction_keeps_floor_supported_body_in_bounds() {
     require(stats.circle_contacts > 0, "the disks should overlap during correction");
     require(world.bodies()[0].position.y >= 0.5 - 1e-10,
             "disk correction pushed the supported disk through the floor");
+}
+
+void final_wall_projection_can_increase_residual_disk_overlap() {
+    const Arena floor_room{{-6.0, 0.0}, {6.0, 8.0}};
+    const Arena open_room{{-6.0, -6.0}, {6.0, 8.0}};
+    World supported(floor_room, {0.0, 0.0});
+    World free(open_room, {0.0, 0.0});
+    for (World* world : {&supported, &free}) {
+        world->add_circle({0.0, 0.5}, {0.0, 0.0}, 0.5, 1.0, 0.0);
+        world->add_circle({0.0, 1.2}, {0.0, 0.0}, 0.5, 1.0, 0.0);
+        require(world->step().circle_contacts == 1, "fixture must produce one disk contact");
+    }
+
+    const auto overlap = [](const World& world) {
+        return 1.0 - (world.bodies()[1].position.y - world.bodies()[0].position.y);
+    };
+    // With no floor each disk moves 0.119996 m. The final wall projection
+    // restores that movement on the lower disk, increasing residual overlap.
+    require_near(free.bodies()[0].position.y, 0.380004, 1e-10,
+                 "free-space lower disk did not move as expected");
+    require_near(supported.bodies()[0].position.y, 0.5, 1e-10,
+                 "supported disk returned outside the floor");
+    require_near(overlap(free), 0.060008, 1e-10, "unexpected free-space residual overlap");
+    require_near(overlap(supported), 0.180004, 1e-10,
+                 "fixture no longer demonstrates the residual overlap from wall projection");
 }
 
 void coincident_centers_resolve_without_nonfinite_state() {
@@ -180,6 +248,49 @@ bool same_bits(double left, double right) {
     return std::bit_cast<std::uint64_t>(left) == std::bit_cast<std::uint64_t>(right);
 }
 
+void require_matching_states(const World& first, const World& second) {
+    require(first.bodies().size() == second.bodies().size(), "body counts differ");
+    for (std::size_t index = 0; index < first.bodies().size(); ++index) {
+        const Body& a = first.bodies()[index];
+        const Body& b = second.bodies()[index];
+        require(a.id == b.id && same_bits(a.position.x, b.position.x) &&
+                    same_bits(a.position.y, b.position.y) &&
+                    same_bits(a.velocity.x, b.velocity.x) &&
+                    same_bits(a.velocity.y, b.velocity.y),
+                "simulations diverged within the same build");
+    }
+}
+
+void sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts() {
+    const Arena room{{-6.0, 0.0}, {6.0, 8.0}};
+    World sweep(room);
+    World brute(room);
+    for (World* world : {&sweep, &brute}) {
+        world->add_circle({-0.75, 2.0}, {2.0, 0.0}, 0.5, 1.5, 0.4);
+        world->add_circle({0.0, 2.0}, {0.0, 0.0}, 0.5, 2.0, 0.2);
+        world->add_circle({0.75, 2.0}, {-2.0, 0.0}, 0.5, 1.0, 0.6);
+        world->add_circle({0.0, 0.6}, {0.0, 0.0}, 0.55, 1.2, 0.0);
+        world->add_circle({4.0, 7.0}, {-0.5, 0.0}, 0.35, 0.8, 0.5);
+    }
+
+    std::size_t disk_contacts = 0;
+    std::size_t wall_contacts = 0;
+    bool pruned_pair = false;
+    for (int tick = 0; tick < 240; ++tick) {
+        const auto filtered = sweep.step();
+        const auto unfiltered = brute.step(physics::PairSearch::all_pairs);
+        require(filtered.circle_contacts == unfiltered.circle_contacts &&
+                    filtered.wall_contacts == unfiltered.wall_contacts,
+                "pair search changed the reported contacts");
+        require_matching_states(sweep, brute);
+        disk_contacts += filtered.circle_contacts;
+        wall_contacts += filtered.wall_contacts;
+        pruned_pair = pruned_pair || filtered.candidate_pairs < unfiltered.candidate_pairs;
+    }
+    require(disk_contacts > 0 && wall_contacts > 0, "fixture must exercise disk and wall contacts");
+    require(pruned_pair, "fixture must exercise pair pruning");
+}
+
 void identical_worlds_produce_identical_state_every_tick() {
     const Arena room{{-6.0, 0.0}, {6.0, 8.0}};
     World first(room);
@@ -203,15 +314,7 @@ void identical_worlds_produce_identical_state_every_tick() {
                 "matching simulations reported different contact statistics");
         require(first.last_candidates() == second.last_candidates(),
                 "matching simulations produced different candidate ordering");
-        for (std::size_t index = 0; index < first.bodies().size(); ++index) {
-            const Body& a = first.bodies()[index];
-            const Body& b = second.bodies()[index];
-            require(a.id == b.id && same_bits(a.position.x, b.position.x) &&
-                        same_bits(a.position.y, b.position.y) &&
-                        same_bits(a.velocity.x, b.velocity.x) &&
-                        same_bits(a.velocity.y, b.velocity.y),
-                    "matching simulations diverged within the same build");
-        }
+        require_matching_states(first, second);
     }
 }
 
@@ -228,13 +331,21 @@ int main() {
         Test{"edge_touching_boxes_remain_candidates", edge_touching_boxes_remain_candidates},
         Test{"narrowphase_rejects_a_diagonal_box_overlap", narrowphase_rejects_a_diagonal_box_overlap},
         Test{"unequal_mass_impact_matches_analytic_solution", unequal_mass_impact_matches_analytic_solution},
+        Test{"elastic_impact_conserves_momentum_and_kinetic_energy",
+             elastic_impact_conserves_momentum_and_kinetic_energy},
         Test{"extreme_mass_ratio_preserves_small_velocity_change",
              extreme_mass_ratio_preserves_small_velocity_change},
         Test{"inelastic_body_rests_against_floor", inelastic_body_rests_against_floor},
+        Test{"floor_bounce_matches_normal_restitution_and_preserves_tangential_speed",
+             floor_bounce_matches_normal_restitution_and_preserves_tangential_speed},
         Test{"disk_contact_correction_keeps_floor_supported_body_in_bounds",
              disk_contact_correction_keeps_floor_supported_body_in_bounds},
+        Test{"final_wall_projection_can_increase_residual_disk_overlap",
+             final_wall_projection_can_increase_residual_disk_overlap},
         Test{"coincident_centers_resolve_without_nonfinite_state", coincident_centers_resolve_without_nonfinite_state},
         Test{"finite_unobstructed_body_obeys_the_fixed_timestep", finite_unobstructed_body_obeys_the_fixed_timestep},
+        Test{"sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts",
+             sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts},
         Test{"identical_worlds_produce_identical_state_every_tick", identical_worlds_produce_identical_state_every_tick},
     };
 
