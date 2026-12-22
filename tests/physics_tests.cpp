@@ -230,6 +230,37 @@ void floor_supported_pair_relaxes_over_successive_ticks() {
     require(overlap() < 0.002, "the supported pair did not relax within ten ticks");
 }
 
+void ten_disk_stack_limits_height_loss_and_neighbor_overlap() {
+    const Arena room{{-3.0, 0.0}, {3.0, 30.0}};
+    World world(room);
+    constexpr int disk_count = 10;
+    constexpr double radius = 0.5;
+    constexpr double diameter = 2.0 * radius;
+    for (int index = 0; index < disk_count; ++index) {
+        world.add_circle({0.0, radius + index * diameter}, {0.0, 0.0}, radius, 1.0, 0.0);
+    }
+    double peak_overlap = 0.0;
+    for (int tick = 0; tick < 1'200; ++tick) {
+        world.step();
+        require_near(world.bodies().front().position.y, radius, 1e-10,
+                     "bottom disk left the floor during the resting-stack test");
+        for (std::size_t index = 1; index < world.bodies().size(); ++index) {
+            const Vec2& lower = world.bodies()[index - 1].position;
+            const Vec2& upper = world.bodies()[index].position;
+            require(upper.y > lower.y, "adjacent disks reversed order in the stack");
+            peak_overlap = std::max(
+                peak_overlap, diameter - std::hypot(upper.x - lower.x, upper.y - lower.y));
+        }
+    }
+
+    // Ten disks in perfect contact would put the top center at 9.5 m.
+    // Allow a small solver residual while rejecting the old 0.566 m of collapse.
+    constexpr double nominal_top = radius + (disk_count - 1) * diameter;
+    require_near(world.bodies().back().position.y, nominal_top, 0.03,
+                 "the stack settled more than 0.03 m from nominal height");
+    require(peak_overlap < 0.02, "neighboring disks overlap by at least 2% of a diameter");
+}
+
 void coincident_centers_resolve_without_nonfinite_state() {
     World world({}, {0.0, 0.0});
     world.add_circle({0.0, 0.0}, {0.0, 0.0}, 0.5);
@@ -361,6 +392,8 @@ int main() {
              disk_contact_correction_keeps_floor_supported_body_in_bounds},
         Test{"floor_supported_pair_relaxes_over_successive_ticks",
              floor_supported_pair_relaxes_over_successive_ticks},
+        Test{"ten_disk_stack_limits_height_loss_and_neighbor_overlap",
+             ten_disk_stack_limits_height_loss_and_neighbor_overlap},
         Test{"coincident_centers_resolve_without_nonfinite_state", coincident_centers_resolve_without_nonfinite_state},
         Test{"finite_unobstructed_body_obeys_the_fixed_timestep", finite_unobstructed_body_obeys_the_fixed_timestep},
         Test{"sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts",
