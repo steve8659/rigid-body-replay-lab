@@ -114,7 +114,7 @@ void contact_classification_survives_squared_distance_limits() {
 
 void unequal_mass_impact_matches_analytic_solution() {
     World world({}, {0.0, 0.0});
-    world.add_circle({-0.509, 0.0}, {2.0, 0.0}, 0.5, 2.0, 0.5);
+    world.add_circle({-0.509, 0.0}, {2.0, 0.0}, 0.5, 2.0, 0.8);
     world.add_circle({0.509, 0.0}, {-1.0, 0.0}, 0.5, 1.0, 0.5);
     const auto stats = world.step();
     require(stats.circle_contacts > 0, "approaching circles must make contact");
@@ -127,7 +127,8 @@ void unequal_mass_impact_matches_analytic_solution() {
     require_near(second_velocity - first_velocity, 1.5, 1e-10, "restitution changed");
 
     // Initial energy is 2 * 2² / 2 + 1 * 1² / 2 = 4.5 J. A restitution
-    // of 0.5 predicts velocities of 0.5 and 2 m/s, which leave 2.25 J.
+    // of 0.5 (the lower body coefficient) predicts velocities of 0.5 and 2
+    // m/s, which leave 2.25 J.
     const double final_energy = first_velocity * first_velocity +
                                 0.5 * second_velocity * second_velocity;
     require_near(final_energy, 2.25, 1e-10, "inelastic impact lost the wrong energy");
@@ -275,6 +276,7 @@ struct StressResult {
     double minimum_relative_energy_change{};
     double maximum_relative_energy_change{};
     double final_relative_energy_change{};
+    double maximum_relative_energy_gain_in_one_tick{};
     std::size_t disk_contacts{};
     std::size_t wall_responses{};
 };
@@ -283,7 +285,8 @@ double sample_unit(std::mt19937& random) {
     return static_cast<double>(random()) / 4'294'967'296.0;
 }
 
-World make_stress_world(StressScenario scenario, int disk_count, std::uint32_t seed) {
+World make_stress_world(StressScenario scenario, int disk_count, std::uint32_t seed,
+                        double restitution) {
     const bool elastic = scenario == StressScenario::elastic;
     const Arena room{{-6.0, elastic ? -6.0 : 0.0}, {6.0, elastic ? 6.0 : 45.0}};
     World world(room, {0.0, elastic ? 0.0 : -9.81});
@@ -303,7 +306,7 @@ World make_stress_world(StressScenario scenario, int disk_count, std::uint32_t s
         const Vec2 velocity = elastic ? Vec2{6.0 * (sample_unit(random) - 0.5),
                                              6.0 * (sample_unit(random) - 0.5)}
                                       : Vec2{};
-        world.add_circle(position, velocity, 0.5, 1.0, elastic ? 1.0 : 0.0);
+        world.add_circle(position, velocity, 0.5, 1.0, elastic ? restitution : 0.0);
     }
     return world;
 }
@@ -332,10 +335,12 @@ double kinetic_energy(const World& world) {
     return energy;
 }
 
-StressResult measure_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed) {
-    World world = make_stress_world(scenario, disk_count, seed);
+StressResult measure_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed,
+                                 double restitution = 1.0) {
+    World world = make_stress_world(scenario, disk_count, seed, restitution);
     const bool elastic = scenario == StressScenario::elastic;
     const double initial_energy = kinetic_energy(world);
+    double previous_energy = initial_energy;
     StressResult result;
     for (int tick = 1; tick <= stress_ticks; ++tick) {
         const auto stats = world.step();
@@ -346,18 +351,24 @@ StressResult measure_stress_case(StressScenario scenario, int disk_count, std::u
             result.sampled_peak_overlap = std::max(result.sampled_peak_overlap, result.final_overlap);
         }
         if (elastic) {
-            result.final_relative_energy_change = (kinetic_energy(world) - initial_energy) / initial_energy;
+            const double energy = kinetic_energy(world);
+            result.final_relative_energy_change = (energy - initial_energy) / initial_energy;
             result.minimum_relative_energy_change =
                 std::min(result.minimum_relative_energy_change, result.final_relative_energy_change);
             result.maximum_relative_energy_change =
                 std::max(result.maximum_relative_energy_change, result.final_relative_energy_change);
+            const double reference_energy = previous_energy > 0.0 ? previous_energy : initial_energy;
+            result.maximum_relative_energy_gain_in_one_tick = std::max(
+                result.maximum_relative_energy_gain_in_one_tick, (energy - previous_energy) / reference_energy);
+            previous_energy = energy;
         }
     }
     return result;
 }
 
-void write_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed) {
-    const auto result = measure_stress_case(scenario, disk_count, seed);
+void write_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed,
+                       double restitution = 1.0) {
+    const auto result = measure_stress_case(scenario, disk_count, seed, restitution);
     std::cout << "    {"
               << "\"disks\": " << disk_count << ", \"seed\": " << seed
               << ", \"final_overlap_m\": " << result.final_overlap
@@ -365,9 +376,12 @@ void write_stress_case(StressScenario scenario, int disk_count, std::uint32_t se
               << ", \"disk_contacts\": " << result.disk_contacts
               << ", \"wall_responses\": " << result.wall_responses;
     if (scenario == StressScenario::elastic) {
-        std::cout << ", \"min_relative_energy_change\": " << result.minimum_relative_energy_change
+        std::cout << ", \"restitution\": " << restitution
+                  << ", \"min_relative_energy_change\": " << result.minimum_relative_energy_change
                   << ", \"max_relative_energy_change\": " << result.maximum_relative_energy_change
-                  << ", \"final_relative_energy_change\": " << result.final_relative_energy_change;
+                  << ", \"final_relative_energy_change\": " << result.final_relative_energy_change
+                  << ", \"max_relative_energy_gain_in_one_tick\": "
+                  << result.maximum_relative_energy_gain_in_one_tick;
     }
     std::cout << '}';
 }
@@ -395,6 +409,17 @@ void write_stress_report() {
         }
         write_stress_case(StressScenario::elastic, 100, seed);
     }
+    std::cout << "\n  ],\n  \"near_elastic\": [\n";
+    first = true;
+    for (double restitution : {0.99, 0.999}) {
+        for (std::uint32_t seed = 1U; seed <= stress_seed_count; ++seed) {
+            if (!first) {
+                std::cout << ",\n";
+            }
+            write_stress_case(StressScenario::elastic, 100, seed, restitution);
+            first = false;
+        }
+    }
     std::cout << "\n  ]\n}\n";
 }
 
@@ -417,6 +442,20 @@ void elastic_many_body_scene_preserves_kinetic_energy() {
                 result.minimum_relative_energy_change >= -energy_tolerance &&
                 result.maximum_relative_energy_change <= energy_tolerance,
             "force-free elastic system changed kinetic energy during the run");
+}
+
+void near_elastic_many_body_scene_cannot_gain_kinetic_energy() {
+    constexpr double energy_tolerance = 1e-8;
+    for (double restitution : {0.99, 0.999}) {
+        const auto result = measure_stress_case(StressScenario::elastic, 100, 1U, restitution);
+        require(result.disk_contacts > 1'000 && result.wall_responses > 100,
+                "near-elastic case must exercise repeated disk and wall impacts");
+        require(std::isfinite(result.final_relative_energy_change) &&
+                    result.maximum_relative_energy_gain_in_one_tick <= energy_tolerance,
+                "force-free near-elastic system gained kinetic energy in one tick");
+        require(result.final_relative_energy_change < -energy_tolerance,
+                "near-elastic collisions must dissipate kinetic energy");
+    }
 }
 
 void coincident_centers_resolve_without_nonfinite_state() {
@@ -565,6 +604,8 @@ int main(int argc, char** argv) {
              wide_pile_does_not_collapse_into_overlapping_disks},
         Test{"elastic_many_body_scene_preserves_kinetic_energy",
              elastic_many_body_scene_preserves_kinetic_energy},
+        Test{"near_elastic_many_body_scene_cannot_gain_kinetic_energy",
+             near_elastic_many_body_scene_cannot_gain_kinetic_energy},
         Test{"coincident_centers_resolve_without_nonfinite_state", coincident_centers_resolve_without_nonfinite_state},
         Test{"finite_unobstructed_body_obeys_the_fixed_timestep", finite_unobstructed_body_obeys_the_fixed_timestep},
         Test{"sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts",

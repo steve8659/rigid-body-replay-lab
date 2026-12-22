@@ -67,9 +67,7 @@ private:
         Vec2 normal;
         double first_share;
         double second_share;
-        double restitution_speed;
-        double accumulated_speed_change{};
-        bool elastic{};
+        double restitution;
     };
 
     void find_candidate_pairs();

@@ -34,3 +34,9 @@ The stack test exercised disks in a straight line. In a wide pile, resolving one
 The velocity solver could also change kinetic energy in a fully elastic scene. It reused rebound targets captured before other contact impulses and could set velocity to zero against an elastic wall during a later pass. The zero-gravity energy regression measures the whole scene over thousands of ticks, including both disk and wall collisions. The updated elastic path applies each reflection to the velocities at that instant, and position-only wall correction leaves those velocities alone.
 
 The pile regression measures the strongest remaining overlap across all disk pairs at a fixed simulated time. The stress report records both the final overlap and sampled overlap during the drop. The [regression evidence](BENCHMARKS.md#wide-piles-and-elastic-energy) records both the benefit and the remaining limits.
+
+## Follow-up · Restitution below one
+
+The exact-elastic fix left a second path that used cached rebound speeds for restitution below one. The new zero-gravity regression compares each tick with the immediately preceding tick so earlier energy loss cannot hide a later gain. It fails on the prior engine.
+
+The solver now takes the approaching speed at the time of each impulse and uses the same contact rule across the supported range of restitution. Both near-elastic seed sets recorded no positive energy steps with the new solver. [Measurements and setup](BENCHMARKS.md#near-elastic-contacts)

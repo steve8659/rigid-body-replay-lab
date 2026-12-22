@@ -6,11 +6,11 @@ The same engine runs through integration, initial contact detection, and iterati
 
 | Disks | Sweep p50 | All pairs p50 | Sweep p95 | All pairs p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.075 ms | 0.077 ms | 0.209 ms | 0.220 ms |
-| 1,000 | 1.181 ms | 2.191 ms | 1.853 ms | 3.116 ms |
-| 10,000 | 18.895 ms | 141.473 ms | 26.092 ms | 185.627 ms |
+| 100 | 0.071 ms | 0.083 ms | 0.174 ms | 0.207 ms |
+| 1,000 | 1.157 ms | 2.188 ms | 1.565 ms | 3.029 ms |
+| 10,000 | 18.586 ms | 136.118 ms | 24.349 ms | 225.464 ms |
 
-Refreshing positions and neighbors adds work. The earlier solver measured 5.282 ms median with sweep-and-prune at 10,000 disks, and the corrected version exceeds the 8.333 ms interval for a 120 Hz tick on this workload. This includes engine work and leaves rendering and application work outside the measurement.
+Refreshing positions and neighbors adds work. The earlier solver measured 5.282 ms median with sweep-and-prune at 10,000 disks. The current 18.586 ms median exceeds the 8.333 ms interval for a 120 Hz tick on this workload. This includes engine work and leaves rendering and application work outside the measurement.
 
 ### Method and reproduction
 
@@ -18,7 +18,7 @@ Refreshing positions and neighbors adds work. The earlier solver measured 5.282 
 - Build flags `-O3 -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off`.
 - One seeded, jittered near-contact lattice per size, with gravity and both disk and wall contacts. The 1.02 m spacing stays fixed as the arena grows. The fixed seed is `20261221`.
 - Three fresh processes each measured 30 ticks per mode and disk count after five warm-up ticks. The two modes started from matched worlds and alternated which ran first. Outside the timed region, the harness compared body state bit for bit and verified matching disk and wall contact counts after every tick.
-- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 22.046 to 26.509 ms across processes. The all-pairs p95 ranged from 176.100 to 200.139 ms. These results characterize this workload and reference algorithm.
+- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 21.571 to 54.809 ms across processes. The all-pairs p95 ranged from 165.543 to 233.700 ms. These results characterize this workload and reference algorithm.
 
 Run `make benchmark-steps` for three trials. To match the isolation of the recorded run, build with `make build/step-benchmark` and run `taskset -c <allowed-cpu> build/step-benchmark 30 1` in three fresh processes. The [raw timing samples](step-benchmark-results.json) include per-trial candidate, disk contact, and wall contact counts.
 
@@ -54,13 +54,26 @@ For the pile, disks fall from rows of ten in a 12 m × 45 m arena under gravity 
 
 | Disks | Median final overlap before | Median final overlap after | Worst sampled overlap before | Worst sampled overlap after |
 | ---: | ---: | ---: | ---: | ---: |
-| 60 | 1.687 mm | 0.224 mm | 253.174 mm | 2.049 mm |
-| 120 | 579.833 mm | 3.045 mm | 953.327 mm | 17.122 mm |
-| 200 | 790.678 mm | 17.817 mm | 996.311 mm | 44.650 mm |
+| 60 | 1.687 mm | 0.224 mm | 253.174 mm | 2.139 mm |
+| 120 | 579.833 mm | 4.196 mm | 953.327 mm | 11.144 mm |
+| 200 | 790.678 mm | 17.571 mm | 996.311 mm | 36.546 mm |
 
 The elastic fixture places 100 disks in a 12 m × 12 m arena with no gravity and restitution of one. Seeded starting velocities are in the range ±3 m/s on each axis. The probe checks kinetic energy after every tick. Across ten runs the prior solver ranged from **−23.61% to +11.38%** relative energy change. The updated solver’s largest absolute relative error was **2.56 × 10⁻¹⁵**. Seed 1 exercised 16,159 disk contacts and 6,821 wall responses with the updated solver.
 
 Run `make stress-report` for the full sample. `make test` checks fixed 120- and 200-disk pile cases and a 100-disk elastic case. Both regression checks fail against the previous solver. [Paired measurements for all 40 cases](pile-energy-results.json).
+
+## Near-elastic contacts
+
+The exact-elastic check had missed energy gains at restitution just below one. The prior solver targeted a rebound speed calculated before other contacts changed the velocities. The new solver applies restitution to the normal speed of the current approach, including on later sweeps. A separating pair receives no new impact impulse.
+
+The same 100-disk, zero-gravity fixture ran for 2,400 ticks over ten seeds per coefficient. The metric is the largest positive kinetic-energy change from one tick to the next.
+
+| Restitution | Previous solver | Current solver |
+| ---: | ---: | ---: |
+| 0.99 | 5.517% | 0 observed |
+| 0.999 | 6.234% | 0 observed |
+
+As an additional observation, four 120-disk piles at restitution 0.3 ran for 120 simulated seconds. At the final tick, the RMS disk speed ranged from 0.270 to 0.423 m/s before this change and from 0.069 to 0.186 m/s after it. The piles retain some motion. [Seeded energy and resting-pile measurements](near-elastic-results.json)
 
 ## Memory layout
 
@@ -86,6 +99,6 @@ Each latency cell is the median of the corresponding statistic from three trials
 
 ## Collision candidate filtering
 
-The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 20,402 initial bounding-box candidates versus 812,160 hypothetical direct all-pairs checks and found 7,850 initial disk contacts. Those counts describe the initial search. The position solver may identify later overlaps and count repeated wall corrections within one tick.
+The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 23,594 initial bounding-box candidates versus 812,160 hypothetical direct all-pairs checks and found 11,498 initial disk contacts. Those counts describe the initial search. The position solver may identify later overlaps and count repeated wall corrections within one tick.
 
 Sweep-and-prune still performs its own bounds comparisons and ordering work. See the full-step timing for the effect on latency.
