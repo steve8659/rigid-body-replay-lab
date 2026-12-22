@@ -25,4 +25,5 @@ jobs:
             build/demo.trace
             build/benchmark.json
             build/step-benchmark-smoke.json
+            build/stack-report.json
           if-no-files-found: error

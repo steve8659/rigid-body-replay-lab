@@ -5,7 +5,7 @@ BUILD := build
 
 .PHONY: all test reproduce benchmark-steps clean
 
-all: $(BUILD)/rigid-replay $(BUILD)/physics_benchmark $(BUILD)/step-benchmark
+all: $(BUILD)/rigid-replay $(BUILD)/physics_benchmark $(BUILD)/step-benchmark $(BUILD)/stack-probe
 
 $(BUILD):
 	mkdir -p $@
@@ -22,6 +22,9 @@ $(BUILD)/physics_benchmark: src/benchmark.cpp include/physics.hpp | $(BUILD)
 $(BUILD)/step-benchmark: src/step_benchmark.cpp $(BUILD)/physics.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
+$(BUILD)/stack-probe: src/stack_probe.cpp $(BUILD)/physics.o
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
+
 $(BUILD)/physics-tests: tests/physics_tests.cpp $(BUILD)/physics.o
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(ENGINE_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o $@
 
@@ -36,6 +39,8 @@ reproduce: all test
 	cat $(BUILD)/benchmark.json
 	$(BUILD)/step-benchmark 10 1 > $(BUILD)/step-benchmark-smoke.json
 	cat $(BUILD)/step-benchmark-smoke.json
+	$(BUILD)/stack-probe > $(BUILD)/stack-report.json
+	cat $(BUILD)/stack-report.json
 
 benchmark-steps: $(BUILD)/step-benchmark
 	$(BUILD)/step-benchmark > $(BUILD)/step-benchmark.json

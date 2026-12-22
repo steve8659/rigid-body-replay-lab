@@ -1,0 +1,62 @@
+{
+  "prior_solver": {
+    "sample_ticks": 1200,
+    "simulated_seconds": 10.0,
+    "stacks": [
+      {
+        "disks": 10,
+        "ideal_top_center_m": 9.5,
+        "top_center_m": 8.934122794,
+        "top_vertical_speed_m_s": -0.96197235,
+        "final_overlap_m": 0.175075957,
+        "peak_overlap_m": 0.175075957
+      },
+      {
+        "disks": 20,
+        "ideal_top_center_m": 19.5,
+        "top_center_m": 13.342619557,
+        "top_vertical_speed_m_s": -2.800697537,
+        "final_overlap_m": 0.894800711,
+        "peak_overlap_m": 0.894898059
+      },
+      {
+        "disks": 40,
+        "ideal_top_center_m": 39.5,
+        "top_center_m": 5.473786776,
+        "top_vertical_speed_m_s": -1.022010765,
+        "final_overlap_m": 0.172935378,
+        "peak_overlap_m": 0.974784348
+      }
+    ]
+  },
+  "iterated_solver": {
+    "sample_ticks": 1200,
+    "simulated_seconds": 10.0,
+    "stacks": [
+      {
+        "disks": 10,
+        "ideal_top_center_m": 9.5,
+        "top_center_m": 9.497886103,
+        "top_vertical_speed_m_s": -0.077278438,
+        "final_overlap_m": 0.000581614,
+        "peak_overlap_m": 0.000581614
+      },
+      {
+        "disks": 20,
+        "ideal_top_center_m": 19.5,
+        "top_center_m": 19.467504367,
+        "top_vertical_speed_m_s": -0.445681508,
+        "final_overlap_m": 0.00451398,
+        "peak_overlap_m": 0.00451398
+      },
+      {
+        "disks": 40,
+        "ideal_top_center_m": 39.5,
+        "top_center_m": 38.978927063,
+        "top_vertical_speed_m_s": -1.953058707,
+        "final_overlap_m": 0.035664697,
+        "peak_overlap_m": 0.035664697
+      }
+    ]
+  }
+}

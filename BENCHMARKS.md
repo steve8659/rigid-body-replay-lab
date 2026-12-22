@@ -2,15 +2,15 @@
 
 ## Full-step timing
 
-The same engine runs through integration, pair search, exact disk-distance checks, contact solving, and both wall projections. One mode uses sweep-and-prune. The reference mode checks every unordered pair and uses the same contact geometry and solver. It streams pairs in ID order without building a quadratic list.
+The same engine runs through integration, pair search, contact detection, and iterative disk and wall solving. One mode uses sweep-and-prune. The reference mode streams every unordered pair in ID order without building a quadratic list. Both modes use the fast squared-distance rejection and the same contact solver.
 
 | Disks | Sweep p50 | All pairs p50 | Sweep p95 | All pairs p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.010 ms | 0.040 ms | 0.030 ms | 0.072 ms |
-| 1,000 | 0.248 ms | 4.642 ms | 0.430 ms | 5.817 ms |
-| 10,000 | 4.932 ms | 454.086 ms | 10.247 ms | 590.174 ms |
+| 100 | 0.018 ms | 0.020 ms | 0.030 ms | 0.033 ms |
+| 1,000 | 0.315 ms | 1.289 ms | 0.682 ms | 2.071 ms |
+| 10,000 | 5.282 ms | 123.499 ms | 6.878 ms | 158.061 ms |
 
-At 100 disks both paths finish in tens of microseconds at the median. At 10,000 disks, sweep-and-prune's median fits within the 8.333 ms interval for a 120 Hz simulation. Its p95 exceeds that interval on this host.
+At 100 disks, the timing ranges overlap. At 10,000 disks, sweep-and-prune’s median was 23.4 times faster in this scene. On the measured host its median and p95 were within an 8.333 ms interval, the budget for a 120 Hz tick. This includes engine work and leaves rendering and application work outside the measurement.
 
 ### Method and reproduction
 
@@ -18,9 +18,33 @@ At 100 disks both paths finish in tens of microseconds at the median. At 10,000 
 - Build flags `-O3 -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off`.
 - One seeded, jittered near-contact lattice per size, with gravity and both disk and wall contacts. The 1.02 m spacing stays fixed as the arena grows. The fixed seed is `20261221`.
 - Three fresh processes each measured 30 ticks per mode and disk count after five warm-up ticks. The two modes started from matched worlds and alternated which ran first. Outside the timed region, the harness compared body state bit for bit and verified matching disk and wall contact counts after every tick.
-- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 6.432 to 11.643 ms across processes. The all-pairs p95 ranged from 579.575 to 783.025 ms. These results characterize this workload and reference algorithm.
+- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 6.440 to 7.239 ms across processes. The all-pairs p95 ranged from 144.768 to 242.551 ms. These results characterize this workload and reference algorithm.
 
 Run `make benchmark-steps` for three trials. To match the isolation of the recorded run, build with `make build/step-benchmark` and run `taskset -c <allowed-cpu> build/step-benchmark 30 1` in three fresh processes. The [raw timing samples](step-benchmark-results.json) include per-trial candidate, disk contact, and wall contact counts.
+
+## Isolating the distance optimization
+
+The original reference used `std::hypot` on every candidate. In a separate rerun, only `add_contact` changed. The squared-distance rejection cheaply removes separated pairs and retains `std::hypot` near the boundary and when it needs the contact normal. The 48-disk recording was byte-identical across these two builds.
+
+| 10,000 disks, median | Prior solver with hypot first | Same solver with squared-distance rejection |
+| --- | ---: | ---: |
+| Sweep-and-prune | 4.856 ms | 4.772 ms |
+| Direct all-pairs | 466.730 ms | 135.182 ms |
+| All-pairs time divided by sweep time | 96.1× | 28.3× |
+
+This controlled comparison isolates the cheaper rejection on the previous solver. The full-step table above measures the current engine including the extra solver work. Three paired processes alternated variant order and used the same scene, compiler flags, and CPU affinity. [Paired raw measurements](distance-optimization-results.json).
+
+## Stack stability
+
+Rest 1 m diameter disks in a vertical column on the floor with zero initial velocity and zero restitution. Apply gravity for 1,200 ticks at 120 Hz. Measure the center of the initially highest disk at the end and the largest disk overlap seen across the run.
+
+| Disks | Ideal top center | Top before | Top after | Peak overlap before | Peak overlap after |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 9.500 m | 8.934 m | 9.498 m | 175.08 mm | 0.58 mm |
+| 20 | 19.500 m | 13.343 m | 19.468 m | 894.90 mm | 4.51 mm |
+| 40 | 39.500 m | 5.474 m | 38.979 m | 974.78 mm | 35.66 mm |
+
+The 10-disk regression fails on the prior solver and passes with repeated disk and wall correction. The 40-disk column still compresses by 0.521 m. Its initially highest disk was descending at 1.95 m/s at the end, so the result measures reduced collapse over 10 seconds. Reproduce with `make build/stack-probe` and `build/stack-probe`. The [raw before and after measurements](stack-results.json) come from compiling that same probe against each solver.
 
 ## Memory layout
 
@@ -46,6 +70,6 @@ Each latency cell is the median of the corresponding statistic from three trials
 
 ## Collision candidate filtering
 
-The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 23,427 bounding-box candidates versus 812,160 hypothetical all-pairs narrowphase checks. The narrowphase found 13,891 disk contacts. The wall projections handled 15,904 axis contacts. These are event counts, and the same pair or wall can appear across multiple ticks.
+The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 21,192 bounding-box candidates versus 812,160 hypothetical all-pairs narrowphase checks and found 8,959 disk contacts. Repeated wall projections count each axis response separately, so the wall counter can include several responses to the same disk and wall within one tick.
 
-Sweep-and-prune still performs its own bounds comparisons and ordering work. The 97.1% reduction measures the number of pairs sent to narrowphase.
+Sweep-and-prune still performs its own bounds comparisons and ordering work. See the full-step timing for the effect on latency.

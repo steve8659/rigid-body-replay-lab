@@ -1,10 +1,12 @@
-"""Render the floor-contact regression from two real engine builds.
+"""Render the historical floor-contact regression from two engine builds.
 
-Requires a C++20 compiler and Pillow. Run from any directory with
-`python3 path/to/demo/render_floor_contact.py`.
+Requires a C++20 compiler, Pillow, and a full clone or an exported baseline.
+Run from any directory with `python3 path/to/demo/render_floor_contact.py`.
 """
 
+import argparse
 from dataclasses import dataclass
+import math
 import os
 from pathlib import Path
 import shlex
@@ -16,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+DEMO_REVISION = "2edf1bcdd0bcfb46d62e9f7479e760202e07ef4d"
 WALL_PASS = """    solve_contacts();
 
     for (auto& body : bodies_) {
@@ -58,27 +61,51 @@ def measure(engine_source: Path, binary: Path) -> tuple[Observed, Observed]:
     compiler = shlex.split(os.environ.get("CXX", "c++"))
     subprocess.run(
         [*compiler, "-std=c++20", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Wpedantic",
-         "-Werror", "-I", ROOT / "include", HERE / "floor_contact.cpp", engine_source, "-o", binary],
+         "-Werror", "-I", engine_source.parent, HERE / "floor_contact.cpp", engine_source,
+         "-o", binary],
         check=True,
     )
     first, last = subprocess.check_output([binary], text=True).splitlines()
     return Observed(*map(float, first.split())), Observed(*map(float, last.split()))
 
 
-def sample_regression() -> tuple[tuple[Observed, Observed], tuple[Observed, Observed]]:
-    engine = ROOT / "src" / "physics.cpp"
-    source = engine.read_text(encoding="utf-8")
+def historical_file(path: str, baseline_tree: Path | None) -> str:
+    if baseline_tree is not None:
+        return (baseline_tree / path).read_text(encoding="utf-8")
+
+    result = subprocess.run(
+        ["git", "-C", ROOT, "show", f"{DEMO_REVISION}:{path}"],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("The historical demo revision requires a full clone or --baseline-tree")
+    return result.stdout
+
+
+def sample_regression(
+    baseline_tree: Path | None,
+) -> tuple[tuple[Observed, Observed], tuple[Observed, Observed]]:
+    source = historical_file("src/physics.cpp", baseline_tree)
     if source.count(WALL_PASS) != 1:
         raise RuntimeError("Expected one post-contact wall pass; review the comparison before rendering")
 
     with tempfile.TemporaryDirectory(prefix="floor-contact-") as scratch:
         folder = Path(scratch)
+        (folder / "physics.hpp").write_text(
+            historical_file("include/physics.hpp", baseline_tree), encoding="utf-8"
+        )
+        engine = folder / "physics.cpp"
+        engine.write_text(source, encoding="utf-8")
         previous = folder / "physics_without_final_wall.cpp"
         previous.write_text(source.replace(WALL_PASS, "    solve_contacts();\n"), encoding="utf-8")
         unfixed = measure(previous, folder / "before")
         fixed = measure(engine, folder / "after")
 
-    if unfixed[0] != fixed[0] or unfixed[1].floor_penetration <= 0 or fixed[1].floor_penetration != 0:
+    if (unfixed[0] != fixed[0]
+            or not math.isclose(unfixed[1].floor_penetration, 0.119996, abs_tol=1e-9)
+            or fixed[1].floor_penetration != 0
+            or not math.isclose(fixed[1].pair_overlap, 0.180004, abs_tol=1e-9)):
         raise RuntimeError("Observed measurements do not reproduce the floor-contact regression")
     return unfixed, fixed
 
@@ -133,7 +160,13 @@ def render(before: Observed, after: Observed, tick: int) -> Image.Image:
 
 
 def main() -> None:
-    before, after = sample_regression()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--baseline-tree", type=Path,
+        help=f"use an exported source tree from revision {DEMO_REVISION}",
+    )
+    args = parser.parse_args()
+    before, after = sample_regression(args.baseline_tree)
     initial, final = (render(before[tick], after[tick], tick) for tick in range(2))
     output = HERE / "floor-contact.gif"
     initial.save(output, save_all=True, append_images=[final], duration=[1600, 3700], loop=0)

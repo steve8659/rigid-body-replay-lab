@@ -8,7 +8,10 @@
 namespace physics {
 namespace {
 
-constexpr int velocity_iterations = 8;
+constexpr int velocity_iterations = 32;
+constexpr int position_iterations = 32;
+constexpr double velocity_convergence = 1e-8;
+constexpr double position_convergence = 1e-8;
 constexpr double minimum_bounce_speed = 0.1;
 constexpr double penetration_slop = 1e-5;
 constexpr double position_correction_fraction = 0.8;
@@ -56,14 +59,14 @@ std::size_t resolve_wall_axis(double& position, double& velocity,
     return 0;
 }
 
-std::size_t resolve_walls(Body& body, const Arena& arena) {
+std::size_t resolve_walls(Body& body, const Arena& arena, double restitution) {
     const double radius = body.radius;
     const auto vertical = resolve_wall_axis(
         body.position.x, body.velocity.x, arena.min.x + radius,
-        arena.max.x - radius, body.restitution);
+        arena.max.x - radius, restitution);
     const auto horizontal = resolve_wall_axis(
         body.position.y, body.velocity.y, arena.min.y + radius,
-        arena.max.y - radius, body.restitution);
+        arena.max.y - radius, restitution);
     return vertical + horizontal;
 }
 
@@ -126,15 +129,11 @@ StepStats World::step(PairSearch search) {
         }
         body.velocity = velocity;
         body.position = position;
-        stats.wall_contacts += resolve_walls(body, arena_);
+        stats.wall_contacts += resolve_walls(body, arena_, body.restitution);
     }
 
     stats.candidate_pairs = find_contacts(search);
-    solve_contacts();
-
-    for (auto& body : bodies_) {
-        stats.wall_contacts += resolve_walls(body, arena_);
-    }
+    stats.wall_contacts += solve_contacts_with_walls();
     stats.circle_contacts = contacts_.size();
     return stats;
 }
@@ -197,8 +196,17 @@ std::uint64_t World::find_contacts(PairSearch search) {
 
 void World::add_contact(const Body& first, const Body& second) {
     const Vec2 delta = second.position - first.position;
+    const double reach = first.radius + second.radius;
+    const double distance_squared = dot(delta, delta);
+    const double reach_squared = reach * reach;
+    constexpr double rounding_margin = 1.0 + 4.0 * std::numeric_limits<double>::epsilon();
+    // Keep the scaled distance check at tangency and for subnormal squared radii.
+    if (reach_squared >= std::numeric_limits<double>::min() &&
+        distance_squared > reach_squared * rounding_margin) {
+        return;
+    }
     const double distance = std::hypot(delta.x, delta.y);
-    if (distance > first.radius + second.radius) {
+    if (distance > reach) {
         return;
     }
 
@@ -217,33 +225,64 @@ void World::add_contact(const Body& first, const Body& second) {
                          bounce_speed(incoming, restitution), 0.0});
 }
 
-void World::solve_contacts() {
+std::size_t World::solve_contacts_with_walls() {
+    std::size_t wall_contacts = 0;
     for (int iteration = 0; iteration < velocity_iterations; ++iteration) {
+        double max_change = 0.0;
         for (auto& contact : contacts_) {
             auto& first = bodies_[contact.pair.first - 1];
             auto& second = bodies_[contact.pair.second - 1];
             const double separation_speed = dot(second.velocity - first.velocity, contact.normal);
             const double requested_change = contact.restitution_speed - separation_speed;
             const double next_change = std::max(0.0, contact.accumulated_speed_change + requested_change);
-            const Vec2 velocity_change = contact.normal * (next_change - contact.accumulated_speed_change);
+            const double change = next_change - contact.accumulated_speed_change;
+            if (change == 0.0) {
+                continue;
+            }
+            const Vec2 velocity_change = contact.normal * change;
 
             // The accumulated impulse may shrink during iteration, but cannot pull bodies together.
             contact.accumulated_speed_change = next_change;
             first.velocity = first.velocity - velocity_change * contact.first_share;
             second.velocity = second.velocity + velocity_change * contact.second_share;
+
+            // The first wall pass handles impact bounce. During iteration, a wall
+            // supplies a nonpenetration constraint as disk impulses reach it.
+            wall_contacts += resolve_walls(first, arena_, 0.0);
+            wall_contacts += resolve_walls(second, arena_, 0.0);
+            max_change = std::max(max_change, std::abs(change));
+        }
+        if (max_change <= velocity_convergence) {
+            break;
         }
     }
 
-    for (const auto& contact : contacts_) {
-        auto& first = bodies_[contact.pair.first - 1];
-        auto& second = bodies_[contact.pair.second - 1];
-        const double separation = dot(second.position - first.position, contact.normal);
-        const double overlap = first.radius + second.radius - separation;
-        const double distance = position_correction_fraction * std::max(0.0, overlap - penetration_slop);
-        const Vec2 correction = contact.normal * distance;
-        first.position = first.position - correction * contact.first_share;
-        second.position = second.position + correction * contact.second_share;
+    for (int iteration = 0; iteration < position_iterations; ++iteration) {
+        double max_correction = 0.0;
+        for (const auto& contact : contacts_) {
+            auto& first = bodies_[contact.pair.first - 1];
+            auto& second = bodies_[contact.pair.second - 1];
+            const double separation = dot(second.position - first.position, contact.normal);
+            const double overlap = first.radius + second.radius - separation;
+            if (overlap <= penetration_slop) {
+                continue;
+            }
+            const double distance = position_correction_fraction * (overlap - penetration_slop);
+            const Vec2 correction = contact.normal * distance;
+            first.position = first.position - correction * contact.first_share;
+            second.position = second.position + correction * contact.second_share;
+
+            // Clamping a disk to the floor can undo part of its separation from
+            // a neighbor. The next pass revisits both constraints.
+            wall_contacts += resolve_walls(first, arena_, 0.0);
+            wall_contacts += resolve_walls(second, arena_, 0.0);
+            max_correction = std::max(max_correction, distance);
+        }
+        if (max_correction <= position_convergence) {
+            break;
+        }
     }
+    return wall_contacts;
 }
 
 } // namespace physics
