@@ -2,15 +2,15 @@
 
 ## Full-step timing
 
-The same engine runs through integration, pair search, contact detection, and iterative disk and wall solving. One mode uses sweep-and-prune. The reference mode streams every unordered pair in ID order without building a quadratic list. Both modes use the fast squared-distance rejection and the same contact solver.
+The same engine runs through integration, initial contact detection, and iterative disk and wall solving. The initial pair search uses either sweep-and-prune or direct all-pairs traversal in stable ID order. Both modes use the fast squared-distance rejection and the same padded sweep-and-prune refresh during position correction. The table measures the full step while varying the initial search.
 
 | Disks | Sweep p50 | All pairs p50 | Sweep p95 | All pairs p95 |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.018 ms | 0.020 ms | 0.030 ms | 0.033 ms |
-| 1,000 | 0.315 ms | 1.289 ms | 0.682 ms | 2.071 ms |
-| 10,000 | 5.282 ms | 123.499 ms | 6.878 ms | 158.061 ms |
+| 100 | 0.075 ms | 0.077 ms | 0.209 ms | 0.220 ms |
+| 1,000 | 1.181 ms | 2.191 ms | 1.853 ms | 3.116 ms |
+| 10,000 | 18.895 ms | 141.473 ms | 26.092 ms | 185.627 ms |
 
-At 100 disks, the timing ranges overlap. At 10,000 disks, sweep-and-prune’s median was 23.4 times faster in this scene. On the measured host its median and p95 were within an 8.333 ms interval, the budget for a 120 Hz tick. This includes engine work and leaves rendering and application work outside the measurement.
+Refreshing positions and neighbors adds work. The earlier solver measured 5.282 ms median with sweep-and-prune at 10,000 disks, and the corrected version exceeds the 8.333 ms interval for a 120 Hz tick on this workload. This includes engine work and leaves rendering and application work outside the measurement.
 
 ### Method and reproduction
 
@@ -18,7 +18,7 @@ At 100 disks, the timing ranges overlap. At 10,000 disks, sweep-and-prune’s me
 - Build flags `-O3 -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off`.
 - One seeded, jittered near-contact lattice per size, with gravity and both disk and wall contacts. The 1.02 m spacing stays fixed as the arena grows. The fixed seed is `20261221`.
 - Three fresh processes each measured 30 ticks per mode and disk count after five warm-up ticks. The two modes started from matched worlds and alternated which ran first. Outside the timed region, the harness compared body state bit for bit and verified matching disk and wall contact counts after every tick.
-- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 6.440 to 7.239 ms across processes. The all-pairs p95 ranged from 144.768 to 242.551 ms. These results characterize this workload and reference algorithm.
+- Each table entry is the median of the three process-level statistics. The p95 uses nearest rank per 30 ticks. At 10,000 disks, sweep p95 ranged from 22.046 to 26.509 ms across processes. The all-pairs p95 ranged from 176.100 to 200.139 ms. These results characterize this workload and reference algorithm.
 
 Run `make benchmark-steps` for three trials. To match the isolation of the recorded run, build with `make build/step-benchmark` and run `taskset -c <allowed-cpu> build/step-benchmark 30 1` in three fresh processes. The [raw timing samples](step-benchmark-results.json) include per-trial candidate, disk contact, and wall contact counts.
 
@@ -44,7 +44,23 @@ Rest 1 m diameter disks in a vertical column on the floor with zero initial velo
 | 20 | 19.500 m | 13.343 m | 19.468 m | 894.90 mm | 4.51 mm |
 | 40 | 39.500 m | 5.474 m | 38.979 m | 974.78 mm | 35.66 mm |
 
-The 10-disk regression fails on the prior solver and passes with repeated disk and wall correction. The 40-disk column still compresses by 0.521 m. Its initially highest disk was descending at 1.95 m/s at the end, so the result measures reduced collapse over 10 seconds. Reproduce with `make build/stack-probe` and `build/stack-probe`. The [raw before and after measurements](stack-results.json) come from compiling that same probe against each solver.
+The 10-disk regression fails on the original solver and passes with repeated disk and wall correction. The pile and energy update preserves the three stack results above. The 40-disk column still compresses by 0.521 m. Its initially highest disk was descending at 1.95 m/s at the end, so the result measures reduced collapse over 10 seconds. Reproduce with `make build/stack-probe` and `build/stack-probe`. The [raw stack measurements](stack-results.json) come from compiling that same probe against each solver.
+
+## Wide piles and elastic energy
+
+The reviewer reported failures in a 12 m wide pile and in a 100-disk elastic scene. The lab has a reproducible version of each. Each run lasts 2,400 ticks, or 20 simulated seconds, and uses 1 m diameter, 1 kg disks. Seeds 1–10 jitter the initial layout with an explicit conversion from the seeded generator output.
+
+For the pile, disks fall from rows of ten in a 12 m × 45 m arena under gravity with zero restitution. The probe measures the worst overlap over **all** pairs, independent of the contact solver. Final overlap is measured at tick 2,400. The sampled peak is the largest observed every 60 ticks during the drop.
+
+| Disks | Median final overlap before | Median final overlap after | Worst sampled overlap before | Worst sampled overlap after |
+| ---: | ---: | ---: | ---: | ---: |
+| 60 | 1.687 mm | 0.224 mm | 253.174 mm | 2.049 mm |
+| 120 | 579.833 mm | 3.045 mm | 953.327 mm | 17.122 mm |
+| 200 | 790.678 mm | 17.817 mm | 996.311 mm | 44.650 mm |
+
+The elastic fixture places 100 disks in a 12 m × 12 m arena with no gravity and restitution of one. Seeded starting velocities are in the range ±3 m/s on each axis. The probe checks kinetic energy after every tick. Across ten runs the prior solver ranged from **−23.61% to +11.38%** relative energy change. The updated solver’s largest absolute relative error was **2.56 × 10⁻¹⁵**. Seed 1 exercised 16,159 disk contacts and 6,821 wall responses with the updated solver.
+
+Run `make stress-report` for the full sample. `make test` checks fixed 120- and 200-disk pile cases and a 100-disk elastic case. Both regression checks fail against the previous solver. [Paired measurements for all 40 cases](pile-energy-results.json).
 
 ## Memory layout
 
@@ -70,6 +86,6 @@ Each latency cell is the median of the corresponding statistic from three trials
 
 ## Collision candidate filtering
 
-The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 21,192 bounding-box candidates versus 812,160 hypothetical all-pairs narrowphase checks and found 8,959 disk contacts. Repeated wall projections count each axis response separately, so the wall counter can include several responses to the same disk and wall within one tick.
+The 48-disk scene executes 720 ticks with gravity, disk contacts, and arena walls. It produced 20,402 initial bounding-box candidates versus 812,160 hypothetical direct all-pairs checks and found 7,850 initial disk contacts. Those counts describe the initial search. The position solver may identify later overlaps and count repeated wall corrections within one tick.
 
 Sweep-and-prune still performs its own bounds comparisons and ordering work. See the full-step timing for the effect on latency.

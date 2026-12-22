@@ -1,0 +1,720 @@
+{
+  "before": {
+    "ticks": 2400,
+    "simulated_seconds": 20,
+    "overlap_sample_interval_ticks": 60,
+    "pile": [
+      {
+        "disks": 60,
+        "seed": 1,
+        "final_overlap_m": 0.000865937497367,
+        "sampled_peak_overlap_m": 0.111314968032,
+        "disk_contacts": 240215,
+        "wall_responses": 3622925
+      },
+      {
+        "disks": 60,
+        "seed": 2,
+        "final_overlap_m": 0.000834397531125,
+        "sampled_peak_overlap_m": 0.18040219717,
+        "disk_contacts": 243609,
+        "wall_responses": 3560324
+      },
+      {
+        "disks": 60,
+        "seed": 3,
+        "final_overlap_m": 0.00228347635137,
+        "sampled_peak_overlap_m": 0.130898190955,
+        "disk_contacts": 239327,
+        "wall_responses": 3886729
+      },
+      {
+        "disks": 60,
+        "seed": 4,
+        "final_overlap_m": 0.000270958351832,
+        "sampled_peak_overlap_m": 0.16206654807,
+        "disk_contacts": 284767,
+        "wall_responses": 4666836
+      },
+      {
+        "disks": 60,
+        "seed": 5,
+        "final_overlap_m": 0.000783483038753,
+        "sampled_peak_overlap_m": 0.209494313917,
+        "disk_contacts": 282039,
+        "wall_responses": 4562928
+      },
+      {
+        "disks": 60,
+        "seed": 6,
+        "final_overlap_m": 0.0214977643155,
+        "sampled_peak_overlap_m": 0.128325876509,
+        "disk_contacts": 205439,
+        "wall_responses": 2997363
+      },
+      {
+        "disks": 60,
+        "seed": 7,
+        "final_overlap_m": 0.0197927723664,
+        "sampled_peak_overlap_m": 0.253173537123,
+        "disk_contacts": 204090,
+        "wall_responses": 3169313
+      },
+      {
+        "disks": 60,
+        "seed": 8,
+        "final_overlap_m": 0.011334767245,
+        "sampled_peak_overlap_m": 0.208063211794,
+        "disk_contacts": 224666,
+        "wall_responses": 3516666
+      },
+      {
+        "disks": 60,
+        "seed": 9,
+        "final_overlap_m": 0.00160661553298,
+        "sampled_peak_overlap_m": 0.195980560499,
+        "disk_contacts": 243541,
+        "wall_responses": 3839294
+      },
+      {
+        "disks": 60,
+        "seed": 10,
+        "final_overlap_m": 0.00176639194862,
+        "sampled_peak_overlap_m": 0.185785278971,
+        "disk_contacts": 243932,
+        "wall_responses": 3873491
+      },
+      {
+        "disks": 120,
+        "seed": 1,
+        "final_overlap_m": 0.495426663911,
+        "sampled_peak_overlap_m": 0.892993981671,
+        "disk_contacts": 321297,
+        "wall_responses": 2599320
+      },
+      {
+        "disks": 120,
+        "seed": 2,
+        "final_overlap_m": 0.780511189766,
+        "sampled_peak_overlap_m": 0.913555552007,
+        "disk_contacts": 320707,
+        "wall_responses": 2617749
+      },
+      {
+        "disks": 120,
+        "seed": 3,
+        "final_overlap_m": 0.506265371543,
+        "sampled_peak_overlap_m": 0.953326851858,
+        "disk_contacts": 320475,
+        "wall_responses": 2659074
+      },
+      {
+        "disks": 120,
+        "seed": 4,
+        "final_overlap_m": 0.682684219813,
+        "sampled_peak_overlap_m": 0.84086715741,
+        "disk_contacts": 321033,
+        "wall_responses": 2587883
+      },
+      {
+        "disks": 120,
+        "seed": 5,
+        "final_overlap_m": 0.580781552591,
+        "sampled_peak_overlap_m": 0.92706034092,
+        "disk_contacts": 321969,
+        "wall_responses": 2560106
+      },
+      {
+        "disks": 120,
+        "seed": 6,
+        "final_overlap_m": 0.578884922016,
+        "sampled_peak_overlap_m": 0.947116858565,
+        "disk_contacts": 322650,
+        "wall_responses": 2588768
+      },
+      {
+        "disks": 120,
+        "seed": 7,
+        "final_overlap_m": 0.678735346709,
+        "sampled_peak_overlap_m": 0.925443184722,
+        "disk_contacts": 322034,
+        "wall_responses": 2617006
+      },
+      {
+        "disks": 120,
+        "seed": 8,
+        "final_overlap_m": 0.456290857561,
+        "sampled_peak_overlap_m": 0.894460465987,
+        "disk_contacts": 320989,
+        "wall_responses": 2634933
+      },
+      {
+        "disks": 120,
+        "seed": 9,
+        "final_overlap_m": 0.444269862135,
+        "sampled_peak_overlap_m": 0.863020572164,
+        "disk_contacts": 323151,
+        "wall_responses": 2579821
+      },
+      {
+        "disks": 120,
+        "seed": 10,
+        "final_overlap_m": 0.909232958097,
+        "sampled_peak_overlap_m": 0.909232958097,
+        "disk_contacts": 320827,
+        "wall_responses": 2560164
+      },
+      {
+        "disks": 200,
+        "seed": 1,
+        "final_overlap_m": 0.644588569951,
+        "sampled_peak_overlap_m": 0.981216107297,
+        "disk_contacts": 528138,
+        "wall_responses": 3829845
+      },
+      {
+        "disks": 200,
+        "seed": 2,
+        "final_overlap_m": 0.550600789518,
+        "sampled_peak_overlap_m": 0.99170037709,
+        "disk_contacts": 528923,
+        "wall_responses": 3822025
+      },
+      {
+        "disks": 200,
+        "seed": 3,
+        "final_overlap_m": 0.83220113347,
+        "sampled_peak_overlap_m": 0.980918478471,
+        "disk_contacts": 528835,
+        "wall_responses": 3837108
+      },
+      {
+        "disks": 200,
+        "seed": 4,
+        "final_overlap_m": 0.933509324732,
+        "sampled_peak_overlap_m": 0.981722564738,
+        "disk_contacts": 528452,
+        "wall_responses": 3806756
+      },
+      {
+        "disks": 200,
+        "seed": 5,
+        "final_overlap_m": 0.724590728208,
+        "sampled_peak_overlap_m": 0.990220389715,
+        "disk_contacts": 528329,
+        "wall_responses": 3769862
+      },
+      {
+        "disks": 200,
+        "seed": 6,
+        "final_overlap_m": 0.800269872808,
+        "sampled_peak_overlap_m": 0.99019794252,
+        "disk_contacts": 529156,
+        "wall_responses": 3876593
+      },
+      {
+        "disks": 200,
+        "seed": 7,
+        "final_overlap_m": 0.781087105125,
+        "sampled_peak_overlap_m": 0.964499143142,
+        "disk_contacts": 527174,
+        "wall_responses": 3779179
+      },
+      {
+        "disks": 200,
+        "seed": 8,
+        "final_overlap_m": 0.813585136661,
+        "sampled_peak_overlap_m": 0.996310761564,
+        "disk_contacts": 529775,
+        "wall_responses": 3850927
+      },
+      {
+        "disks": 200,
+        "seed": 9,
+        "final_overlap_m": 0.967434418736,
+        "sampled_peak_overlap_m": 0.988562838603,
+        "disk_contacts": 528170,
+        "wall_responses": 3800832
+      },
+      {
+        "disks": 200,
+        "seed": 10,
+        "final_overlap_m": 0.615130462694,
+        "sampled_peak_overlap_m": 0.981824951596,
+        "disk_contacts": 528301,
+        "wall_responses": 3789067
+      }
+    ],
+    "elastic": [
+      {
+        "disks": 100,
+        "seed": 1,
+        "final_overlap_m": 0.00570965690887,
+        "sampled_peak_overlap_m": 0.00636877377057,
+        "disk_contacts": 14447,
+        "wall_responses": 108149,
+        "min_relative_energy_change": -0.0844805289019,
+        "max_relative_energy_change": 0.0830666621967,
+        "final_relative_energy_change": -0.060867197477
+      },
+      {
+        "disks": 100,
+        "seed": 2,
+        "final_overlap_m": 1.00008545978e-05,
+        "sampled_peak_overlap_m": 0.00612532959163,
+        "disk_contacts": 14783,
+        "wall_responses": 96785,
+        "min_relative_energy_change": -0.108153764668,
+        "max_relative_energy_change": 0.0974760162143,
+        "final_relative_energy_change": -0.108153764668
+      },
+      {
+        "disks": 100,
+        "seed": 3,
+        "final_overlap_m": 1.00011330288e-05,
+        "sampled_peak_overlap_m": 0.00703036399368,
+        "disk_contacts": 13352,
+        "wall_responses": 102306,
+        "min_relative_energy_change": -0.23614461763,
+        "max_relative_energy_change": 0.0420139850036,
+        "final_relative_energy_change": -0.235230749559
+      },
+      {
+        "disks": 100,
+        "seed": 4,
+        "final_overlap_m": 1.00016868004e-05,
+        "sampled_peak_overlap_m": 0.0045658963547,
+        "disk_contacts": 15246,
+        "wall_responses": 109937,
+        "min_relative_energy_change": -0.0298261126915,
+        "max_relative_energy_change": 0.113771505805,
+        "final_relative_energy_change": -0.0298261126915
+      },
+      {
+        "disks": 100,
+        "seed": 5,
+        "final_overlap_m": 1.00022923151e-05,
+        "sampled_peak_overlap_m": 0.00803914371272,
+        "disk_contacts": 14150,
+        "wall_responses": 85691,
+        "min_relative_energy_change": -0.117005955606,
+        "max_relative_energy_change": 0.0669194241847,
+        "final_relative_energy_change": -0.10457865089
+      },
+      {
+        "disks": 100,
+        "seed": 6,
+        "final_overlap_m": 0.00593042789855,
+        "sampled_peak_overlap_m": 0.00593042789855,
+        "disk_contacts": 14132,
+        "wall_responses": 87741,
+        "min_relative_energy_change": -0.156801765359,
+        "max_relative_energy_change": 0.0123640764953,
+        "final_relative_energy_change": -0.115803723919
+      },
+      {
+        "disks": 100,
+        "seed": 7,
+        "final_overlap_m": 1.00021069078e-05,
+        "sampled_peak_overlap_m": 0.00572975452452,
+        "disk_contacts": 13489,
+        "wall_responses": 80087,
+        "min_relative_energy_change": -0.225906074877,
+        "max_relative_energy_change": 0.0405140078256,
+        "final_relative_energy_change": -0.224309100435
+      },
+      {
+        "disks": 100,
+        "seed": 8,
+        "final_overlap_m": 0.00655962971695,
+        "sampled_peak_overlap_m": 0.00767603644328,
+        "disk_contacts": 13608,
+        "wall_responses": 78031,
+        "min_relative_energy_change": -0.127712477468,
+        "max_relative_energy_change": 0.0515711227426,
+        "final_relative_energy_change": -0.109357541989
+      },
+      {
+        "disks": 100,
+        "seed": 9,
+        "final_overlap_m": 1.00000000005e-05,
+        "sampled_peak_overlap_m": 0.0019871043536,
+        "disk_contacts": 14580,
+        "wall_responses": 93469,
+        "min_relative_energy_change": -0.103777264674,
+        "max_relative_energy_change": 0.0410485401064,
+        "final_relative_energy_change": -0.103777264674
+      },
+      {
+        "disks": 100,
+        "seed": 10,
+        "final_overlap_m": 1.00056237705e-05,
+        "sampled_peak_overlap_m": 0.0102615142827,
+        "disk_contacts": 13739,
+        "wall_responses": 84135,
+        "min_relative_energy_change": -0.20525530185,
+        "max_relative_energy_change": 3.77432058318e-16,
+        "final_relative_energy_change": -0.20525530185
+      }
+    ]
+  },
+  "after": {
+    "ticks": 2400,
+    "simulated_seconds": 20,
+    "overlap_sample_interval_ticks": 60,
+    "pile": [
+      {
+        "disks": 60,
+        "seed": 1,
+        "final_overlap_m": 0.000290441062542,
+        "sampled_peak_overlap_m": 0.000398765367051,
+        "disk_contacts": 269083,
+        "wall_responses": 4261323
+      },
+      {
+        "disks": 60,
+        "seed": 2,
+        "final_overlap_m": 0.000332843110969,
+        "sampled_peak_overlap_m": 0.00113379067403,
+        "disk_contacts": 261913,
+        "wall_responses": 4279675
+      },
+      {
+        "disks": 60,
+        "seed": 3,
+        "final_overlap_m": 0.000149196343196,
+        "sampled_peak_overlap_m": 0.00204915056655,
+        "disk_contacts": 269271,
+        "wall_responses": 4248081
+      },
+      {
+        "disks": 60,
+        "seed": 4,
+        "final_overlap_m": 0.000202548041505,
+        "sampled_peak_overlap_m": 0.000945775708439,
+        "disk_contacts": 258789,
+        "wall_responses": 3783816
+      },
+      {
+        "disks": 60,
+        "seed": 5,
+        "final_overlap_m": 0.000138770156044,
+        "sampled_peak_overlap_m": 0.000571624397949,
+        "disk_contacts": 287692,
+        "wall_responses": 4618206
+      },
+      {
+        "disks": 60,
+        "seed": 6,
+        "final_overlap_m": 0.000245465115375,
+        "sampled_peak_overlap_m": 0.000955564713861,
+        "disk_contacts": 237817,
+        "wall_responses": 4079628
+      },
+      {
+        "disks": 60,
+        "seed": 7,
+        "final_overlap_m": 8.81928413632e-05,
+        "sampled_peak_overlap_m": 0.000701219991548,
+        "disk_contacts": 285704,
+        "wall_responses": 4169015
+      },
+      {
+        "disks": 60,
+        "seed": 8,
+        "final_overlap_m": 0.000159316681437,
+        "sampled_peak_overlap_m": 0.00130370393894,
+        "disk_contacts": 247606,
+        "wall_responses": 3879661
+      },
+      {
+        "disks": 60,
+        "seed": 9,
+        "final_overlap_m": 0.00025671237006,
+        "sampled_peak_overlap_m": 0.000356517604903,
+        "disk_contacts": 282641,
+        "wall_responses": 4415716
+      },
+      {
+        "disks": 60,
+        "seed": 10,
+        "final_overlap_m": 0.000322682443956,
+        "sampled_peak_overlap_m": 0.000361429116361,
+        "disk_contacts": 261239,
+        "wall_responses": 4007245
+      },
+      {
+        "disks": 120,
+        "seed": 1,
+        "final_overlap_m": 0.000591033350727,
+        "sampled_peak_overlap_m": 0.00459632190761,
+        "disk_contacts": 620648,
+        "wall_responses": 6526814
+      },
+      {
+        "disks": 120,
+        "seed": 2,
+        "final_overlap_m": 0.00568549711136,
+        "sampled_peak_overlap_m": 0.0171222872134,
+        "disk_contacts": 504799,
+        "wall_responses": 5454982
+      },
+      {
+        "disks": 120,
+        "seed": 3,
+        "final_overlap_m": 0.00769366577994,
+        "sampled_peak_overlap_m": 0.0084842809178,
+        "disk_contacts": 451633,
+        "wall_responses": 5017641
+      },
+      {
+        "disks": 120,
+        "seed": 4,
+        "final_overlap_m": 0.000888969035399,
+        "sampled_peak_overlap_m": 0.00799521764758,
+        "disk_contacts": 580218,
+        "wall_responses": 5943206
+      },
+      {
+        "disks": 120,
+        "seed": 5,
+        "final_overlap_m": 0.00366718439618,
+        "sampled_peak_overlap_m": 0.00673475838355,
+        "disk_contacts": 490882,
+        "wall_responses": 5260215
+      },
+      {
+        "disks": 120,
+        "seed": 6,
+        "final_overlap_m": 0.000637850012391,
+        "sampled_peak_overlap_m": 0.00837900448627,
+        "disk_contacts": 523860,
+        "wall_responses": 5468674
+      },
+      {
+        "disks": 120,
+        "seed": 7,
+        "final_overlap_m": 0.00242313113449,
+        "sampled_peak_overlap_m": 0.00665823709866,
+        "disk_contacts": 531447,
+        "wall_responses": 6203730
+      },
+      {
+        "disks": 120,
+        "seed": 8,
+        "final_overlap_m": 0.00893345299946,
+        "sampled_peak_overlap_m": 0.010463561517,
+        "disk_contacts": 488624,
+        "wall_responses": 5421372
+      },
+      {
+        "disks": 120,
+        "seed": 9,
+        "final_overlap_m": 0.00114566683412,
+        "sampled_peak_overlap_m": 0.00809709266082,
+        "disk_contacts": 518780,
+        "wall_responses": 5694475
+      },
+      {
+        "disks": 120,
+        "seed": 10,
+        "final_overlap_m": 0.00545769498656,
+        "sampled_peak_overlap_m": 0.00851446595245,
+        "disk_contacts": 562317,
+        "wall_responses": 5324208
+      },
+      {
+        "disks": 200,
+        "seed": 1,
+        "final_overlap_m": 0.00979855488552,
+        "sampled_peak_overlap_m": 0.0186466640624,
+        "disk_contacts": 885981,
+        "wall_responses": 8687428
+      },
+      {
+        "disks": 200,
+        "seed": 2,
+        "final_overlap_m": 0.0188852789821,
+        "sampled_peak_overlap_m": 0.0446498839783,
+        "disk_contacts": 900215,
+        "wall_responses": 9644699
+      },
+      {
+        "disks": 200,
+        "seed": 3,
+        "final_overlap_m": 0.0362638392357,
+        "sampled_peak_overlap_m": 0.0373673235878,
+        "disk_contacts": 871346,
+        "wall_responses": 8291632
+      },
+      {
+        "disks": 200,
+        "seed": 4,
+        "final_overlap_m": 0.0202092325636,
+        "sampled_peak_overlap_m": 0.0202764942152,
+        "disk_contacts": 963348,
+        "wall_responses": 9440532
+      },
+      {
+        "disks": 200,
+        "seed": 5,
+        "final_overlap_m": 0.0244510939444,
+        "sampled_peak_overlap_m": 0.0249832799467,
+        "disk_contacts": 877982,
+        "wall_responses": 6924142
+      },
+      {
+        "disks": 200,
+        "seed": 6,
+        "final_overlap_m": 0.00861800801623,
+        "sampled_peak_overlap_m": 0.0188314812185,
+        "disk_contacts": 893822,
+        "wall_responses": 8507833
+      },
+      {
+        "disks": 200,
+        "seed": 7,
+        "final_overlap_m": 0.0130287995674,
+        "sampled_peak_overlap_m": 0.0258636994502,
+        "disk_contacts": 896644,
+        "wall_responses": 7239539
+      },
+      {
+        "disks": 200,
+        "seed": 8,
+        "final_overlap_m": 0.0167494244181,
+        "sampled_peak_overlap_m": 0.0298157620248,
+        "disk_contacts": 860928,
+        "wall_responses": 8723950
+      },
+      {
+        "disks": 200,
+        "seed": 9,
+        "final_overlap_m": 0.0117463831014,
+        "sampled_peak_overlap_m": 0.0152053771303,
+        "disk_contacts": 922891,
+        "wall_responses": 9310189
+      },
+      {
+        "disks": 200,
+        "seed": 10,
+        "final_overlap_m": 0.032614028036,
+        "sampled_peak_overlap_m": 0.0328530620751,
+        "disk_contacts": 940118,
+        "wall_responses": 8555853
+      }
+    ],
+    "elastic": [
+      {
+        "disks": 100,
+        "seed": 1,
+        "final_overlap_m": 1.00006599327e-05,
+        "sampled_peak_overlap_m": 1.00221749247e-05,
+        "disk_contacts": 16159,
+        "wall_responses": 6821,
+        "min_relative_energy_change": -1.23420807273e-15,
+        "max_relative_energy_change": 1.05789263376e-15,
+        "final_relative_energy_change": 0
+      },
+      {
+        "disks": 100,
+        "seed": 2,
+        "final_overlap_m": 1.0004030347e-05,
+        "sampled_peak_overlap_m": 1.00053634929e-05,
+        "disk_contacts": 16064,
+        "wall_responses": 6120,
+        "min_relative_energy_change": -9.03923558446e-16,
+        "max_relative_energy_change": 1.44627769351e-15,
+        "final_relative_energy_change": 3.61569423378e-16
+      },
+      {
+        "disks": 100,
+        "seed": 3,
+        "final_overlap_m": 1.00005064374e-05,
+        "sampled_peak_overlap_m": 1.00033354807e-05,
+        "disk_contacts": 15923,
+        "wall_responses": 5790,
+        "min_relative_energy_change": -2.55055377609e-15,
+        "max_relative_energy_change": 7.2872965031e-16,
+        "final_relative_energy_change": -2.00400653835e-15
+      },
+      {
+        "disks": 100,
+        "seed": 4,
+        "final_overlap_m": 1.00050728344e-05,
+        "sampled_peak_overlap_m": 1.00050728344e-05,
+        "disk_contacts": 16429,
+        "wall_responses": 6564,
+        "min_relative_energy_change": -1.85668009513e-15,
+        "max_relative_energy_change": 1.1815236969e-15,
+        "final_relative_energy_change": -3.37578199115e-16
+      },
+      {
+        "disks": 100,
+        "seed": 5,
+        "final_overlap_m": 1.00005926919e-05,
+        "sampled_peak_overlap_m": 1.0005667201e-05,
+        "disk_contacts": 15425,
+        "wall_responses": 5527,
+        "min_relative_energy_change": -2.53282306399e-15,
+        "max_relative_energy_change": 3.89665086768e-16,
+        "final_relative_energy_change": -1.75349289045e-15
+      },
+      {
+        "disks": 100,
+        "seed": 6,
+        "final_overlap_m": 1.00033500295e-05,
+        "sampled_peak_overlap_m": 1.0005074337e-05,
+        "disk_contacts": 16211,
+        "wall_responses": 6681,
+        "min_relative_energy_change": 0,
+        "max_relative_energy_change": 1.93272329703e-15,
+        "final_relative_energy_change": 1.05421270747e-15
+      },
+      {
+        "disks": 100,
+        "seed": 7,
+        "final_overlap_m": 1.00007542808e-05,
+        "sampled_peak_overlap_m": 1.00050316548e-05,
+        "disk_contacts": 15639,
+        "wall_responses": 5799,
+        "min_relative_energy_change": -2.07815000804e-15,
+        "max_relative_energy_change": 1.32245909602e-15,
+        "final_relative_energy_change": -1.51138182403e-15
+      },
+      {
+        "disks": 100,
+        "seed": 8,
+        "final_overlap_m": 1.00018960665e-05,
+        "sampled_peak_overlap_m": 1.00063174117e-05,
+        "disk_contacts": 15112,
+        "wall_responses": 5578,
+        "min_relative_energy_change": -7.94981685923e-16,
+        "max_relative_energy_change": 1.78870879333e-15,
+        "final_relative_energy_change": 1.98745421481e-16
+      },
+      {
+        "disks": 100,
+        "seed": 9,
+        "final_overlap_m": 1.0000878408e-05,
+        "sampled_peak_overlap_m": 1.00048997553e-05,
+        "disk_contacts": 15922,
+        "wall_responses": 5751,
+        "min_relative_energy_change": -1.64009513243e-15,
+        "max_relative_energy_change": 5.46698377478e-16,
+        "final_relative_energy_change": -1.27562954745e-15
+      },
+      {
+        "disks": 100,
+        "seed": 10,
+        "final_overlap_m": 1.00008621011e-05,
+        "sampled_peak_overlap_m": 1.00063728838e-05,
+        "disk_contacts": 15677,
+        "wall_responses": 5995,
+        "min_relative_energy_change": -5.66148087477e-16,
+        "max_relative_energy_change": 1.88716029159e-15,
+        "final_relative_energy_change": 1.50972823327e-15
+      }
+    ]
+  }
+}

@@ -69,9 +69,11 @@ private:
         double second_share;
         double restitution_speed;
         double accumulated_speed_change{};
+        bool elastic{};
     };
 
     void find_candidate_pairs();
+    void find_candidate_pairs(std::vector<BodyPair>& pairs, double padding_fraction);
     std::uint64_t find_contacts(PairSearch search);
     void add_contact(const Body& first, const Body& second);
     std::size_t solve_contacts_with_walls();
@@ -82,6 +84,8 @@ private:
     std::vector<Bounds> bounds_;
     std::vector<BodyPair> candidates_;
     std::vector<Contact> contacts_;
+    std::vector<BodyPair> projection_candidates_;
+    std::vector<Vec2> projection_origins_;
 };
 
 } // namespace physics

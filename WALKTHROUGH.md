@@ -1,6 +1,6 @@
 # Interview practice
 
-Use the lab to demonstrate what you can reason about and change at the keyboard. Codex built the initial implementation and helped with the squared-distance optimization, stack solver changes, and verification. Describe the work you personally reproduce, explain, and write.
+Use the lab to demonstrate what you can reason about and change at the keyboard. Codex implemented the lab and solver updates at Steve’s request. Describe the work you personally reproduce, explain, and write.
 
 ## Explain the historical floor bug
 
@@ -15,6 +15,10 @@ That wall projection pushes the lower disk back toward the upper one. In the his
 The distance between two disk centers and the sum of their radii are nonnegative. Squaring preserves their order. Compute `dx * dx + dy * dy` and compare it with the squared sum of radii. A greater value rules out contact before computing a square root. Equality still counts as contact. Pairs that pass the check still need a normal for the solver.
 
 For the stack, gravity keeps loading the bottom contacts. The disk corrections change neighboring contacts, and the floor can undo part of a separation. Repeating the two kinds of position correction within each tick lets later passes respond to earlier ones. Use the top disk’s height and the worst adjacent overlap over the measured run when explaining the improvement.
+
+For a wide pile, a disk can be nudged sideways by a different neighbor. An old collision direction can make a separated pair look like it still overlaps. Show where the current solver measures the actual distance and refreshes the nearby-pair list. Then explain the cost using the full-step benchmark.
+
+For the energy test, distinguish changes to position from changes to velocity. A perfectly elastic collision reflects the approaching normal motion, and positioning a disk inside the wall leaves its speed alone. The test compares total kinetic energy at every tick in a scene without gravity.
 
 ## Find the code you need
 
@@ -38,4 +42,4 @@ For the stack, gravity keeps loading the bottom contacts. The disk corrections c
 3. Use `make benchmark-steps` to reproduce the full-step comparison. Explain where the timer starts and ends and what the matched-state checks prove.
 4. Pick one small change to write and commit yourself. For example, add a CLI report for the smallest wall clearance observed in a replay and test it with a known scene.
 
-When asked about performance, start with the full-step results. Both modes use the same squared-distance precheck. Explain why the all-pairs loop can compete at small sizes and why the density of the scene matters to sweep-and-prune.
+When asked about performance, start with the full-step results. The comparison switches the initial pair search while both modes use the same position-neighbor refresh. Explain why the 10,000-disk run costs more after the fix and which checks it now passes.

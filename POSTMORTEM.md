@@ -26,3 +26,11 @@ The first wall pass did its job. The disk contact solver then split penetration 
 The original wall projection moved the lower disk back toward its neighbor. In the GIF fixture with 0.70 m of initial center spacing, overlap was 0.180004 m after tick 1 and 0.001824 m after tick 10. The floor-clearance regression uses 0.75 m of starting center spacing and had 0.150004 m of first-tick overlap with that historical solver.
 
 The current solver revisits the disk and wall constraints within the tick. The 0.70 m fixture retained the floor boundary and left about 0.000010 m overlap after the first tick. [Stack results](BENCHMARKS.md#stack-stability) show the effect over 1,200 ticks for taller scenes.
+
+## Follow-up · Wide piles and elastic energy
+
+The stack test exercised disks in a straight line. In a wide pile, resolving one collision can move a disk sideways relative to another contact. The solver used the original contact normal to measure the separation even after both centers moved. That projection could indicate penetration for a pair whose centers were already far enough apart, leading to an extra correction that pushed a disk into another part of the pile.
+
+The velocity solver could also change kinetic energy in a fully elastic scene. It reused rebound targets captured before other contact impulses and could set velocity to zero against an elastic wall during a later pass. The zero-gravity energy regression measures the whole scene over thousands of ticks, including both disk and wall collisions. The updated elastic path applies each reflection to the velocities at that instant, and position-only wall correction leaves those velocities alone.
+
+The pile regression measures the strongest remaining overlap across all disk pairs at a fixed simulated time. The stress report records both the final overlap and sampled overlap during the drop. The [regression evidence](BENCHMARKS.md#wide-piles-and-elastic-energy) records both the benefit and the remaining limits.
