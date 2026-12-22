@@ -71,13 +71,14 @@ void broadphase_matches_the_all_pairs_oracle() {
     }
 }
 
-void edge_touching_boxes_remain_candidates() {
+void exactly_touching_disks_remain_contacts() {
     World world({}, {0.0, 0.0});
     world.add_circle({1.5, 0.0}, {0.0, 0.0}, 0.75);
     world.add_circle({0.0, 0.0}, {0.0, 0.0}, 0.75);
-    world.step();
+    const auto stats = world.step();
     const std::vector<CandidatePair> expected{{1U, 2U}};
     require(world.last_candidates() == expected, "touching boxes must survive sweep pruning");
+    require(stats.circle_contacts == 1, "touching disks must make contact");
 }
 
 void narrowphase_rejects_a_diagonal_box_overlap() {
@@ -88,6 +89,26 @@ void narrowphase_rejects_a_diagonal_box_overlap() {
     require(stats.candidate_pairs == 1, "overlapping boxes should yield one candidate");
     require(stats.circle_contacts == 0, "separated disks should yield no contact");
     require_near(world.bodies()[1].position.x, 1.75, 0.0, "false positive moved a disk");
+}
+
+void contact_classification_survives_squared_distance_limits() {
+    for (const double radius : {1e-200, 1e155}) {
+        const Arena room{{-8.0 * radius, -8.0 * radius},
+                         {8.0 * radius, 8.0 * radius}};
+        World overlapping(room, {0.0, 0.0});
+        World separated(room, {0.0, 0.0});
+        overlapping.add_circle({0.0, 0.0}, {0.0, 0.0}, radius);
+        overlapping.add_circle({1.25 * radius, 1.25 * radius}, {0.0, 0.0}, radius);
+        separated.add_circle({0.0, 0.0}, {0.0, 0.0}, radius);
+        separated.add_circle({1.75 * radius, 1.75 * radius}, {0.0, 0.0}, radius);
+
+        const auto inside = overlapping.step();
+        const auto outside = separated.step();
+        require(inside.candidate_pairs == 1 && outside.candidate_pairs == 1,
+                "both finite-radius fixtures must reach narrowphase");
+        require(inside.circle_contacts == 1 && outside.circle_contacts == 0,
+                "underflow or overflow changed contact classification");
+    }
 }
 
 void unequal_mass_impact_matches_analytic_solution() {
@@ -188,29 +209,25 @@ void disk_contact_correction_keeps_floor_supported_body_in_bounds() {
             "disk correction pushed the supported disk through the floor");
 }
 
-void final_wall_projection_can_increase_residual_disk_overlap() {
-    const Arena floor_room{{-6.0, 0.0}, {6.0, 8.0}};
-    const Arena open_room{{-6.0, -6.0}, {6.0, 8.0}};
-    World supported(floor_room, {0.0, 0.0});
-    World free(open_room, {0.0, 0.0});
-    for (World* world : {&supported, &free}) {
-        world->add_circle({0.0, 0.5}, {0.0, 0.0}, 0.5, 1.0, 0.0);
-        world->add_circle({0.0, 1.2}, {0.0, 0.0}, 0.5, 1.0, 0.0);
-        require(world->step().circle_contacts == 1, "fixture must produce one disk contact");
-    }
-
-    const auto overlap = [](const World& world) {
-        return 1.0 - (world.bodies()[1].position.y - world.bodies()[0].position.y);
+void floor_supported_pair_relaxes_over_successive_ticks() {
+    const Arena room{{-6.0, 0.0}, {6.0, 8.0}};
+    World world(room, {0.0, 0.0});
+    world.add_circle({0.0, 0.5}, {0.0, 0.0}, 0.5, 1.0, 0.0);
+    world.add_circle({0.0, 1.2}, {0.0, 0.0}, 0.5, 1.0, 0.0);
+    const auto overlap = [&world] {
+        return std::max(0.0, 1.0 - (world.bodies()[1].position.y - world.bodies()[0].position.y));
     };
-    // With no floor each disk moves 0.119996 m. The final wall projection
-    // restores that movement on the lower disk, increasing residual overlap.
-    require_near(free.bodies()[0].position.y, 0.380004, 1e-10,
-                 "free-space lower disk did not move as expected");
-    require_near(supported.bodies()[0].position.y, 0.5, 1e-10,
-                 "supported disk returned outside the floor");
-    require_near(overlap(free), 0.060008, 1e-10, "unexpected free-space residual overlap");
-    require_near(overlap(supported), 0.180004, 1e-10,
-                 "fixture no longer demonstrates the residual overlap from wall projection");
+    require(world.step().circle_contacts == 1, "fixture must produce one disk contact");
+    const double first_tick_overlap = overlap();
+    require_near(world.bodies()[0].position.y, 0.5, 1e-10,
+                 "lower disk left its floor support on the first tick");
+    for (int tick = 1; tick < 10; ++tick) {
+        world.step();
+        require_near(world.bodies()[0].position.y, 0.5, 1e-10,
+                     "lower disk left its floor support during relaxation");
+    }
+    require(overlap() <= first_tick_overlap + 1e-10, "the supported pair gained overlap");
+    require(overlap() < 0.002, "the supported pair did not relax within ten ticks");
 }
 
 void coincident_centers_resolve_without_nonfinite_state() {
@@ -328,8 +345,10 @@ struct Test {
 int main() {
     const std::array tests{
         Test{"broadphase_matches_the_all_pairs_oracle", broadphase_matches_the_all_pairs_oracle},
-        Test{"edge_touching_boxes_remain_candidates", edge_touching_boxes_remain_candidates},
+        Test{"exactly_touching_disks_remain_contacts", exactly_touching_disks_remain_contacts},
         Test{"narrowphase_rejects_a_diagonal_box_overlap", narrowphase_rejects_a_diagonal_box_overlap},
+        Test{"contact_classification_survives_squared_distance_limits",
+             contact_classification_survives_squared_distance_limits},
         Test{"unequal_mass_impact_matches_analytic_solution", unequal_mass_impact_matches_analytic_solution},
         Test{"elastic_impact_conserves_momentum_and_kinetic_energy",
              elastic_impact_conserves_momentum_and_kinetic_energy},
@@ -340,8 +359,8 @@ int main() {
              floor_bounce_matches_normal_restitution_and_preserves_tangential_speed},
         Test{"disk_contact_correction_keeps_floor_supported_body_in_bounds",
              disk_contact_correction_keeps_floor_supported_body_in_bounds},
-        Test{"final_wall_projection_can_increase_residual_disk_overlap",
-             final_wall_projection_can_increase_residual_disk_overlap},
+        Test{"floor_supported_pair_relaxes_over_successive_ticks",
+             floor_supported_pair_relaxes_over_successive_ticks},
         Test{"coincident_centers_resolve_without_nonfinite_state", coincident_centers_resolve_without_nonfinite_state},
         Test{"finite_unobstructed_body_obeys_the_fixed_timestep", finite_unobstructed_body_obeys_the_fixed_timestep},
         Test{"sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts",
