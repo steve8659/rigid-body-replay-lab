@@ -116,7 +116,7 @@ void World::apply_impulse(std::uint32_t id, Vec2 impulse) {
     body.velocity = velocity;
 }
 
-StepStats World::step() {
+StepStats World::step(PairSearch search) {
     StepStats stats;
     for (auto& body : bodies_) {
         const Vec2 velocity = body.velocity + gravity_ * fixed_dt;
@@ -129,14 +129,12 @@ StepStats World::step() {
         stats.wall_contacts += resolve_walls(body, arena_);
     }
 
-    find_candidate_pairs();
-    find_contacts();
+    stats.candidate_pairs = find_contacts(search);
     solve_contacts();
 
     for (auto& body : bodies_) {
         stats.wall_contacts += resolve_walls(body, arena_);
     }
-    stats.candidate_pairs = candidates_.size();
     stats.circle_contacts = contacts_.size();
     return stats;
 }
@@ -177,31 +175,46 @@ void World::find_candidate_pairs() {
     std::ranges::sort(candidates_);
 }
 
-void World::find_contacts() {
+std::uint64_t World::find_contacts(PairSearch search) {
     contacts_.clear();
-    for (const auto& pair : candidates_) {
-        const auto& first = bodies_[pair.first - 1];
-        const auto& second = bodies_[pair.second - 1];
-        const Vec2 delta = second.position - first.position;
-        const double distance = std::hypot(delta.x, delta.y);
-        if (distance > first.radius + second.radius) {
-            continue;
+    if (search == PairSearch::all_pairs) {
+        candidates_.clear();
+        for (std::size_t first = 0; first < bodies_.size(); ++first) {
+            for (std::size_t second = first + 1; second < bodies_.size(); ++second) {
+                add_contact(bodies_[first], bodies_[second]);
+            }
         }
-
-        // Coincident centers have no geometric normal. IDs fix the direction.
-        const Vec2 normal = distance > 0.0 ? Vec2{delta.x / distance, delta.y / distance}
-                                          : Vec2{1.0, 0.0};
-        const double incoming = dot(first.velocity - second.velocity, normal);
-        const double restitution = std::min(first.restitution, second.restitution);
-
-        // Scale first to avoid overflow. Compute both shares so a small share survives rounding.
-        const double mass_scale = std::max(first.inverse_mass, second.inverse_mass);
-        const double first_scaled = first.inverse_mass / mass_scale;
-        const double second_scaled = second.inverse_mass / mass_scale;
-        const double total = first_scaled + second_scaled;
-        contacts_.push_back({pair, normal, first_scaled / total, second_scaled / total,
-                             bounce_speed(incoming, restitution), 0.0});
+        const auto count = static_cast<std::uint64_t>(bodies_.size());
+        return count == 0 ? 0 : count * (count - 1) / 2;
     }
+
+    find_candidate_pairs();
+    for (const auto& pair : candidates_) {
+        add_contact(bodies_[pair.first - 1], bodies_[pair.second - 1]);
+    }
+    return candidates_.size();
+}
+
+void World::add_contact(const Body& first, const Body& second) {
+    const Vec2 delta = second.position - first.position;
+    const double distance = std::hypot(delta.x, delta.y);
+    if (distance > first.radius + second.radius) {
+        return;
+    }
+
+    // Coincident centers have no geometric normal. IDs fix the direction.
+    const Vec2 normal = distance > 0.0 ? Vec2{delta.x / distance, delta.y / distance}
+                                      : Vec2{1.0, 0.0};
+    const double incoming = dot(first.velocity - second.velocity, normal);
+    const double restitution = std::min(first.restitution, second.restitution);
+
+    // Scale first to avoid overflow. Compute both shares so a small share survives rounding.
+    const double mass_scale = std::max(first.inverse_mass, second.inverse_mass);
+    const double first_scaled = first.inverse_mass / mass_scale;
+    const double second_scaled = second.inverse_mass / mass_scale;
+    const double total = first_scaled + second_scaled;
+    contacts_.push_back({{first.id, second.id}, normal, first_scaled / total, second_scaled / total,
+                         bounce_speed(incoming, restitution), 0.0});
 }
 
 void World::solve_contacts() {
