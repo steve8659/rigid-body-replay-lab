@@ -24,4 +24,5 @@ jobs:
           path: |
             build/demo.trace
             build/benchmark.json
+            build/step-benchmark-smoke.json
           if-no-files-found: error

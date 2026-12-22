@@ -29,12 +29,14 @@ struct Arena {
 };
 
 struct StepStats {
-    std::size_t candidate_pairs{};
+    std::uint64_t candidate_pairs{};
     std::size_t circle_contacts{};
     std::size_t wall_contacts{};
 };
 
 using BodyPair = std::pair<std::uint32_t, std::uint32_t>;
+
+enum class PairSearch { sweep_and_prune, all_pairs };
 
 class World {
 public:
@@ -46,11 +48,11 @@ public:
     void apply_impulse(std::uint32_t id, Vec2 impulse);
 
     // Advance by exactly one fixed_dt interval.
-    StepStats step();
+    StepStats step(PairSearch search = PairSearch::sweep_and_prune);
 
     [[nodiscard]] const std::vector<Body>& bodies() const noexcept;
 
-    // AABB pairs after integration and wall projection, before circle response.
+    // AABB pairs after integration and wall projection. Empty after all-pairs search.
     [[nodiscard]] const std::vector<BodyPair>& last_candidates() const noexcept;
 
 private:
@@ -70,7 +72,8 @@ private:
     };
 
     void find_candidate_pairs();
-    void find_contacts();
+    std::uint64_t find_contacts(PairSearch search);
+    void add_contact(const Body& first, const Body& second);
     void solve_contacts();
 
     Arena arena_;
