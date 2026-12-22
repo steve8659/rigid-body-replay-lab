@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <iomanip>
 #include <iostream>
 #include <random>
 #include <stdexcept>
@@ -261,6 +262,160 @@ void ten_disk_stack_limits_height_loss_and_neighbor_overlap() {
     require(peak_overlap < 0.02, "neighboring disks overlap by at least 2% of a diameter");
 }
 
+enum class StressScenario { pile, elastic };
+
+constexpr int stress_ticks = 2'400;
+constexpr int overlap_sample_interval = 60;
+constexpr std::array pile_sizes{60, 120, 200};
+constexpr std::uint32_t stress_seed_count = 10U;
+
+struct StressResult {
+    double final_overlap{};
+    double sampled_peak_overlap{};
+    double minimum_relative_energy_change{};
+    double maximum_relative_energy_change{};
+    double final_relative_energy_change{};
+    std::size_t disk_contacts{};
+    std::size_t wall_responses{};
+};
+
+double sample_unit(std::mt19937& random) {
+    return static_cast<double>(random()) / 4'294'967'296.0;
+}
+
+World make_stress_world(StressScenario scenario, int disk_count, std::uint32_t seed) {
+    const bool elastic = scenario == StressScenario::elastic;
+    const Arena room{{-6.0, elastic ? -6.0 : 0.0}, {6.0, elastic ? 6.0 : 45.0}};
+    World world(room, {0.0, elastic ? 0.0 : -9.81});
+    std::mt19937 random(seed);
+    const double pitch = elastic ? 1.13 : 1.15;
+    const double jitter = elastic ? 0.035 : 0.06;
+    constexpr int columns = 10;
+
+    std::vector<Vec2> positions;
+    for (int index = 0; index < disk_count; ++index) {
+        const double x = pitch * (index % columns - 4.5) + (2.0 * sample_unit(random) - 1.0) * jitter;
+        const double y = (elastic ? -5.1 : 2.5) + pitch * (index / columns) +
+                         (2.0 * sample_unit(random) - 1.0) * jitter;
+        positions.push_back({x, y});
+    }
+    for (const Vec2 position : positions) {
+        const Vec2 velocity = elastic ? Vec2{6.0 * (sample_unit(random) - 0.5),
+                                             6.0 * (sample_unit(random) - 0.5)}
+                                      : Vec2{};
+        world.add_circle(position, velocity, 0.5, 1.0, elastic ? 1.0 : 0.0);
+    }
+    return world;
+}
+
+double worst_disk_overlap(const World& world) {
+    // These fixtures contain only disks of diameter 1 m. Find the closest
+    // centers directly, independent of the engine's contact candidates.
+    double minimum_distance_squared = 1.0;
+    const auto& bodies = world.bodies();
+    for (std::size_t first = 0; first < bodies.size(); ++first) {
+        for (std::size_t second = first + 1; second < bodies.size(); ++second) {
+            const double dx = bodies[first].position.x - bodies[second].position.x;
+            const double dy = bodies[first].position.y - bodies[second].position.y;
+            minimum_distance_squared = std::min(minimum_distance_squared, dx * dx + dy * dy);
+        }
+    }
+    return 1.0 - std::sqrt(minimum_distance_squared);
+}
+
+double kinetic_energy(const World& world) {
+    double energy = 0.0;
+    for (const auto& body : world.bodies()) {
+        const auto velocity = body.velocity;
+        energy += (velocity.x * velocity.x + velocity.y * velocity.y) / (2.0 * body.inverse_mass);
+    }
+    return energy;
+}
+
+StressResult measure_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed) {
+    World world = make_stress_world(scenario, disk_count, seed);
+    const bool elastic = scenario == StressScenario::elastic;
+    const double initial_energy = kinetic_energy(world);
+    StressResult result;
+    for (int tick = 1; tick <= stress_ticks; ++tick) {
+        const auto stats = world.step();
+        result.disk_contacts += stats.circle_contacts;
+        result.wall_responses += stats.wall_contacts;
+        if (tick % overlap_sample_interval == 0) {
+            result.final_overlap = worst_disk_overlap(world);
+            result.sampled_peak_overlap = std::max(result.sampled_peak_overlap, result.final_overlap);
+        }
+        if (elastic) {
+            result.final_relative_energy_change = (kinetic_energy(world) - initial_energy) / initial_energy;
+            result.minimum_relative_energy_change =
+                std::min(result.minimum_relative_energy_change, result.final_relative_energy_change);
+            result.maximum_relative_energy_change =
+                std::max(result.maximum_relative_energy_change, result.final_relative_energy_change);
+        }
+    }
+    return result;
+}
+
+void write_stress_case(StressScenario scenario, int disk_count, std::uint32_t seed) {
+    const auto result = measure_stress_case(scenario, disk_count, seed);
+    std::cout << "    {"
+              << "\"disks\": " << disk_count << ", \"seed\": " << seed
+              << ", \"final_overlap_m\": " << result.final_overlap
+              << ", \"sampled_peak_overlap_m\": " << result.sampled_peak_overlap
+              << ", \"disk_contacts\": " << result.disk_contacts
+              << ", \"wall_responses\": " << result.wall_responses;
+    if (scenario == StressScenario::elastic) {
+        std::cout << ", \"min_relative_energy_change\": " << result.minimum_relative_energy_change
+                  << ", \"max_relative_energy_change\": " << result.maximum_relative_energy_change
+                  << ", \"final_relative_energy_change\": " << result.final_relative_energy_change;
+    }
+    std::cout << '}';
+}
+
+void write_stress_report() {
+    std::cout << std::setprecision(12)
+              << "{\n  \"ticks\": " << stress_ticks
+              << ",\n  \"simulated_seconds\": " << stress_ticks * physics::fixed_dt
+              << ",\n  \"overlap_sample_interval_ticks\": " << overlap_sample_interval
+              << ",\n  \"pile\": [\n";
+    bool first = true;
+    for (int disk_count : pile_sizes) {
+        for (std::uint32_t seed = 1U; seed <= stress_seed_count; ++seed) {
+            if (!first) {
+                std::cout << ",\n";
+            }
+            write_stress_case(StressScenario::pile, disk_count, seed);
+            first = false;
+        }
+    }
+    std::cout << "\n  ],\n  \"elastic\": [\n";
+    for (std::uint32_t seed = 1U; seed <= stress_seed_count; ++seed) {
+        if (seed > 1U) {
+            std::cout << ",\n";
+        }
+        write_stress_case(StressScenario::elastic, 100, seed);
+    }
+    std::cout << "\n  ]\n}\n";
+}
+
+void wide_pile_does_not_collapse_into_overlapping_disks() {
+    const auto result = measure_stress_case(StressScenario::pile, 120, 2U);
+    require(result.disk_contacts > 1'000 && result.wall_responses > 1'000,
+            "pile must exercise repeated disk and wall contact");
+    require(result.final_overlap < 0.25, "settled pile has penetration of at least a quarter of a diameter");
+}
+
+void elastic_many_body_scene_preserves_kinetic_energy() {
+    const auto result = measure_stress_case(StressScenario::elastic, 100, 1U);
+    require(result.disk_contacts > 1'000 && result.wall_responses > 100,
+            "energy case must exercise repeated disk and wall impacts");
+    constexpr double energy_tolerance = 1e-8;
+    require(std::isfinite(result.final_relative_energy_change) &&
+                result.minimum_relative_energy_change >= -energy_tolerance &&
+                result.maximum_relative_energy_change <= energy_tolerance,
+            "force-free elastic system changed kinetic energy during the run");
+}
+
 void coincident_centers_resolve_without_nonfinite_state() {
     World world({}, {0.0, 0.0});
     world.add_circle({0.0, 0.0}, {0.0, 0.0}, 0.5);
@@ -373,7 +528,16 @@ struct Test {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--stress-report") {
+        write_stress_report();
+        return 0;
+    }
+    if (argc != 1) {
+        std::cerr << "usage: physics-tests [--stress-report]\n";
+        return 2;
+    }
+
     const std::array tests{
         Test{"broadphase_matches_the_all_pairs_oracle", broadphase_matches_the_all_pairs_oracle},
         Test{"exactly_touching_disks_remain_contacts", exactly_touching_disks_remain_contacts},
@@ -394,6 +558,10 @@ int main() {
              floor_supported_pair_relaxes_over_successive_ticks},
         Test{"ten_disk_stack_limits_height_loss_and_neighbor_overlap",
              ten_disk_stack_limits_height_loss_and_neighbor_overlap},
+        Test{"wide_pile_does_not_collapse_into_overlapping_disks",
+             wide_pile_does_not_collapse_into_overlapping_disks},
+        Test{"elastic_many_body_scene_preserves_kinetic_energy",
+             elastic_many_body_scene_preserves_kinetic_energy},
         Test{"coincident_centers_resolve_without_nonfinite_state", coincident_centers_resolve_without_nonfinite_state},
         Test{"finite_unobstructed_body_obeys_the_fixed_timestep", finite_unobstructed_body_obeys_the_fixed_timestep},
         Test{"sweep_and_all_pairs_match_in_a_scene_with_disk_and_wall_contacts",
