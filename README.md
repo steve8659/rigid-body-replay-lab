@@ -1,9 +1,13 @@
 # 2D Rigid-Body Replay Lab
 
+**CS bachelor’s portfolio track · C++ Simulation Software Engineering**
+
 [![Physics checks](https://github.com/steve8659/rigid-body-replay-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/steve8659/rigid-body-replay-lab/actions/workflows/ci.yml)
 
 A headless C++20 physics engine that finds and resolves 2D disk collisions, then verifies every simulated tick from a recorded scene.
 The 48-body demo reproduced all 721 recorded states and reduced the list of possible disk pairs from 812,160 to 23,427 for narrowphase checks.
+
+**Target roles** · Junior Simulation Software Engineer · C++ Software Engineer · Robotics Test and Integration Engineer
 
 ## Quickstart
 
