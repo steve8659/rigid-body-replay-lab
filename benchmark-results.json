@@ -1,0 +1,90 @@
+{
+  "host": {
+    "processor": "Intel Xeon Platinum 8370C @ 2.80 GHz",
+    "architecture": "x86_64",
+    "os": "Debian GNU/Linux 13, kernel 6.18.64",
+    "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+    "cxx_flags": "-O3 -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off",
+    "affinity": "one logical CPU in a shared VM"
+  },
+  "command": [
+    "taskset",
+    "-c",
+    "8",
+    "build/physics_benchmark"
+  ],
+  "trials": [
+    {
+      "workload": "free_flight_integration",
+      "bodies": 262144,
+      "seed": 739391,
+      "warmup_frames": 32,
+      "timed_frames": 240,
+      "timestep_s": 0.008333333333333333,
+      "states_match": true,
+      "final_state_checksum": 13744630.810175298,
+      "array_of_structs": {
+        "storage_bytes": 16777216,
+        "p50_us": 1545.41,
+        "p95_us": 2909.366,
+        "p99_us": 3783.873,
+        "p99_minus_p50_us": 2238.463
+      },
+      "struct_of_arrays": {
+        "storage_bytes": 15728640,
+        "p50_us": 620.219,
+        "p95_us": 1217.94,
+        "p99_us": 1840.336,
+        "p99_minus_p50_us": 1220.117
+      }
+    },
+    {
+      "workload": "free_flight_integration",
+      "bodies": 262144,
+      "seed": 739391,
+      "warmup_frames": 32,
+      "timed_frames": 240,
+      "timestep_s": 0.008333333333333333,
+      "states_match": true,
+      "final_state_checksum": 13744630.810175298,
+      "array_of_structs": {
+        "storage_bytes": 16777216,
+        "p50_us": 1365.059,
+        "p95_us": 3028.004,
+        "p99_us": 6289.746,
+        "p99_minus_p50_us": 4924.687
+      },
+      "struct_of_arrays": {
+        "storage_bytes": 15728640,
+        "p50_us": 584.109,
+        "p95_us": 1142.56,
+        "p99_us": 2335.529,
+        "p99_minus_p50_us": 1751.42
+      }
+    },
+    {
+      "workload": "free_flight_integration",
+      "bodies": 262144,
+      "seed": 739391,
+      "warmup_frames": 32,
+      "timed_frames": 240,
+      "timestep_s": 0.008333333333333333,
+      "states_match": true,
+      "final_state_checksum": 13744630.810175298,
+      "array_of_structs": {
+        "storage_bytes": 16777216,
+        "p50_us": 1471.209,
+        "p95_us": 3090.426,
+        "p99_us": 5436.45,
+        "p99_minus_p50_us": 3965.241
+      },
+      "struct_of_arrays": {
+        "storage_bytes": 15728640,
+        "p50_us": 605.499,
+        "p95_us": 1540.863,
+        "p99_us": 2566.9,
+        "p99_minus_p50_us": 1961.401
+      }
+    }
+  ]
+}
