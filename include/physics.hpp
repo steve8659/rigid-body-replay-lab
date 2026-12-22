@@ -1,0 +1,84 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace physics {
+
+inline constexpr double fixed_dt = 1.0 / 120.0;
+
+struct Vec2 {
+    double x{};
+    double y{};
+};
+
+struct Body {
+    std::uint32_t id;
+    Vec2 position;
+    Vec2 velocity;
+    double radius;
+    double inverse_mass;
+    double restitution;
+};
+
+struct Arena {
+    Vec2 min{-20.0, -12.0};
+    Vec2 max{20.0, 12.0};
+};
+
+struct StepStats {
+    std::size_t candidate_pairs{};
+    std::size_t circle_contacts{};
+    std::size_t wall_contacts{};
+};
+
+using BodyPair = std::pair<std::uint32_t, std::uint32_t>;
+
+class World {
+public:
+    explicit World(Arena arena = {}, Vec2 gravity = {0.0, -9.81});
+
+    // IDs begin at one and remain stable for the lifetime of this world.
+    std::uint32_t add_circle(Vec2 position, Vec2 velocity, double radius,
+                             double mass = 1.0, double restitution = 0.5);
+    void apply_impulse(std::uint32_t id, Vec2 impulse);
+
+    // Advance by exactly one fixed_dt interval.
+    StepStats step();
+
+    [[nodiscard]] const std::vector<Body>& bodies() const noexcept;
+
+    // AABB pairs after integration and wall projection, before circle response.
+    [[nodiscard]] const std::vector<BodyPair>& last_candidates() const noexcept;
+
+private:
+    struct Bounds {
+        std::uint32_t id;
+        Vec2 min;
+        Vec2 max;
+    };
+
+    struct Contact {
+        BodyPair pair;
+        Vec2 normal;
+        double first_share;
+        double second_share;
+        double restitution_speed;
+        double accumulated_speed_change{};
+    };
+
+    void find_candidate_pairs();
+    void find_contacts();
+    void solve_contacts();
+
+    Arena arena_;
+    Vec2 gravity_;
+    std::vector<Body> bodies_;
+    std::vector<Bounds> bounds_;
+    std::vector<BodyPair> candidates_;
+    std::vector<Contact> contacts_;
+};
+
+} // namespace physics
