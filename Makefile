@@ -3,7 +3,7 @@ CPPFLAGS += -Iinclude
 ENGINE_FLAGS := -std=c++20 -Wall -Wextra -Wpedantic -Werror -fno-fast-math -ffp-contract=off
 BUILD := build
 
-.PHONY: all test reproduce benchmark-steps clean
+.PHONY: all test reproduce benchmark-steps stress-report clean
 
 all: $(BUILD)/rigid-replay $(BUILD)/physics_benchmark $(BUILD)/step-benchmark $(BUILD)/stack-probe
 
@@ -45,6 +45,10 @@ reproduce: all test
 benchmark-steps: $(BUILD)/step-benchmark
 	$(BUILD)/step-benchmark > $(BUILD)/step-benchmark.json
 	cat $(BUILD)/step-benchmark.json
+
+stress-report: $(BUILD)/physics-tests
+	$(BUILD)/physics-tests --stress-report > $(BUILD)/stress-report.json
+	cat $(BUILD)/stress-report.json
 
 clean:
 	rm -rf -- $(BUILD)
