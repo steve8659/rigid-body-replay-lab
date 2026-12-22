@@ -75,6 +75,7 @@ private:
     std::uint64_t find_contacts(PairSearch search);
     void add_contact(const Body& first, const Body& second);
     void solve_contacts();
+    std::size_t solve_contacts_with_walls();
 
     Arena arena_;
     Vec2 gravity_;
