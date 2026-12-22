@@ -399,10 +399,13 @@ void write_stress_report() {
 }
 
 void wide_pile_does_not_collapse_into_overlapping_disks() {
-    const auto result = measure_stress_case(StressScenario::pile, 120, 2U);
-    require(result.disk_contacts > 1'000 && result.wall_responses > 1'000,
-            "pile must exercise repeated disk and wall contact");
-    require(result.final_overlap < 0.25, "settled pile has penetration of at least a quarter of a diameter");
+    for (const auto& [disk_count, seed] : {std::pair{120, 2U}, std::pair{200, 1U}}) {
+        const auto result = measure_stress_case(StressScenario::pile, disk_count, seed);
+        require(result.disk_contacts > 1'000 && result.wall_responses > 1'000,
+                "pile must exercise repeated disk and wall contact");
+        require(result.final_overlap < 0.06, "settled pile penetration reached 6% of a diameter");
+        require(result.sampled_peak_overlap < 0.08, "sampled pile penetration reached 8% of a diameter");
+    }
 }
 
 void elastic_many_body_scene_preserves_kinetic_energy() {
