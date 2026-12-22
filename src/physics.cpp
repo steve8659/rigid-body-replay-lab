@@ -256,11 +256,12 @@ void World::add_contact(const Body& first, const Body& second) {
     }
 
     const Vec2 normal = contact_normal(delta, distance);
-    const double incoming = dot(first.velocity - second.velocity, normal);
-    const double restitution = std::min(first.restitution, second.restitution);
     const MassShares shares = correction_shares(first, second);
-    contacts_.push_back({{first.id, second.id}, normal, shares.first, shares.second,
-                         bounce_speed(incoming, restitution), 0.0, restitution == 1.0});
+    contacts_.push_back({.pair = {first.id, second.id},
+                         .normal = normal,
+                         .first_share = shares.first,
+                         .second_share = shares.second,
+                         .restitution = std::min(first.restitution, second.restitution)});
 }
 
 std::size_t World::solve_contacts_with_walls() {
@@ -270,33 +271,23 @@ std::size_t World::solve_contacts_with_walls() {
     std::size_t wall_contacts = 0;
     for (int iteration = 0; iteration < velocity_iterations; ++iteration) {
         double max_change = 0.0;
-        for (auto& contact : contacts_) {
+        for (const auto& contact : contacts_) {
             auto& first = bodies_[contact.pair.first - 1];
             auto& second = bodies_[contact.pair.second - 1];
-            const double separation_speed = dot(second.velocity - first.velocity, contact.normal);
-            double change;
-            if (contact.elastic) {
-                // Reflect the current approaching velocity instead of targeting a stale rebound.
-                change = std::max(0.0, -2.0 * separation_speed);
-            } else {
-                const double requested_change = contact.restitution_speed - separation_speed;
-                const double next_change = std::max(
-                    0.0, contact.accumulated_speed_change + requested_change);
-                change = next_change - contact.accumulated_speed_change;
-                // The accumulated impulse may shrink but cannot pull bodies together.
-                contact.accumulated_speed_change = next_change;
-            }
-            if (change == 0.0) {
+            const double incoming = dot(first.velocity - second.velocity, contact.normal);
+            if (incoming <= 0.0) {
                 continue;
             }
+            // Neighboring impulses may have changed this approach speed. Use the
+            // current speed so the rebound never exceeds the incoming speed.
+            const double change = incoming + bounce_speed(incoming, contact.restitution);
             const Vec2 velocity_change = contact.normal * change;
             first.velocity = first.velocity - velocity_change * contact.first_share;
             second.velocity = second.velocity + velocity_change * contact.second_share;
 
-            // The first wall pass handles impact bounce. During iteration, a wall
-            // constrains motion as disk impulses reach it. An elastic wall reflects that impulse.
-            wall_contacts += resolve_walls(first, arena_, first.restitution == 1.0 ? 1.0 : 0.0);
-            wall_contacts += resolve_walls(second, arena_, second.restitution == 1.0 ? 1.0 : 0.0);
+            // An impulse can send a disk at the wall during a contact pass.
+            wall_contacts += resolve_walls(first, arena_, first.restitution);
+            wall_contacts += resolve_walls(second, arena_, second.restitution);
             max_change = std::max(max_change, std::abs(change));
         }
         if (max_change <= velocity_convergence) {
